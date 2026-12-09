@@ -16,18 +16,13 @@ from app.core.security import hash_password  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models import (  # noqa: E402
     Base,
-    Direction,
     Level,
     Profession,
     ProfessionSkill,
     ProfessionStatus,
     Skill,
-    SkillDependency,
     User,
     UserRole,
-    Plan,
-    PlanItem,
-    Resource,
 )
 
 PASSWORD = "Strong123"

@@ -88,14 +88,13 @@
 
 ### Импорт навыков (Should, неделя 5)
 
-Импорт двухшаговый: сначала `preview` показывает подсказки с доказательствами,
-затем `apply` записывает **только выбранные** навыки. `preview` ничего не меняет,
-поэтому импорт не может незаметно переписать прогресс онбординга.
+Данные сервисов читаются только у подключённого аккаунта (см. раздел
+«Подключения сервисов»): ручного ввода логина GitHub или id курсов Stepik нет.
+Отдельный шаг `apply` записывает **только выбранные** навыки, поэтому импорт не
+может незаметно переписать прогресс онбординга.
 
 | Method | Path | Описание |
 |--------|------|----------|
-| POST | `/me/import/github/preview` | `login` (можно с `@`), опционально `profession_id` |
-| POST | `/me/import/stepik/preview` | `course_ids` (1..50), опционально `profession_id` |
 | POST | `/me/import/apply` | `skill_ids` (1..100), `source` (`github`/`stepik`), `self_score` |
 
 ```json
@@ -131,8 +130,10 @@
 
 Особенности:
 
-- `preview` без выбранной профессии сопоставляет со **всеми** навыками; с
-  `profession_id` (или целью пользователя) — только с навыками этой профессии.
+- Подсказки (`ImportPreview` выше) собирает подключение сервиса: `GET
+  /me/integrations` возвращает `last_run`, `POST /me/integrations/{source}/sync`
+  — новый прогон. Ни прогон, ни `apply` не трогают навыки, которые пользователь
+  не выбрал.
 - `unmatched` — сигналы, которым не нашлось навыка. Показываются пользователю как
   есть; ничего не подставляется угадыванием (например, язык `Go` в контенте
   отсутствует и остаётся в `unmatched`).
@@ -140,13 +141,143 @@
   независимых сигналов по одному навыку дают больший вес.
 - `apply` идемпотентен: повторный вызов не создаёт дубликатов, `UserSkill.source`
   фиксирует происхождение навыка (`github`/`stepik`, `null` — вручную).
-- GitHub читается из публичного API (без токена). Если задан
-  `GITHUB_IMPORT_TOKEN`, лимит поднимается с 60 до 5000 запросов в час.
-  При превышении лимита — `429 "GitHub ограничил частоту запросов…"`.
-- `404` — профиль GitHub или курсы Stepik не найдены; `503` — сервис недоступен.
+- Цель обучения обязательна: без `target_profession_id` `apply` отвечает `422
+  "Сначала выберите профессию — подтверждать навыки можно только после этого"`,
+  а навык вне карты цели — `422 "Навык не относится к вашей цели: <слаги>"`.
+  Подключение сервиса и `preview`/`last_run` работают и без цели: до онбординга
+  результаты показываются как предпросмотр, подтверждение недоступно.
+- Лимиты сервисов: превышение квоты GitHub/Stepik — `429 "…ограничил частоту
+  запросов…"`, недоступность — `503`.
 
 Маппинг — `app/services/import_mapping.py` (чистые функции, без сети), запросы —
-`app/services/importers.py`, роуты — `app/api/v1/endpoints/imports.py`.
+`app/services/importers.py`, роут — `app/api/v1/endpoints/imports.py`.
+
+Импорт по публичному логину GitHub и по id курсов Stepik удалён: это дублировало
+OAuth-подключение и требовало отдельного сервисного токена. Единственный способ
+получить подсказки — подключить аккаунт ниже.
+
+### Подключения сервисов (страница «Интеграции», неделя 6)
+
+Это интеграция **аккаунта** по OAuth 2.0: пользователь подтверждает доступ на
+стороне GitHub или Stepik, SkillMap получает токен, хранит его зашифрованным
+(Fernet, `app/core/crypto.py`) и читает данные от имени пользователя. Пароли не
+запрашиваются и не хранятся; доступ отзывается в настройках сервиса или кнопкой
+«Отключить».
+
+| Method | Path | Описание |
+|--------|------|----------|
+| GET | `/me/integrations` | состояние GitHub и Stepik (включая неподключённые) |
+| GET | `/me/integrations/{source}/connect` | `{ source, authorize_url }` — ссылка на страницу согласия сервиса |
+| GET | `/me/integrations/{source}/callback` | callback OAuth: `code` + подписанный `state`, `302` назад на страницу «Интеграции» (Stepik; GitHub приходит на `/auth/github/callback`) |
+| POST | `/me/integrations/{source}/sync` | повторный прогон по подключённому аккаунту, опционально `profession_id` |
+| DELETE | `/me/integrations/{source}` | отключить сервис (`204`, подтверждённые навыки остаются) |
+| GET | `/me/integrations/{source}/last-import` | последний сохранённый прогон или `null` |
+
+`source` — `github` | `stepik`.
+
+Поток подключения:
+
+1. Фронтенд с access-токеном вызывает `GET /me/integrations/github/connect` и
+   переходит браузером на полученный `authorize_url` (страница согласия GitHub
+   или Stepik).
+2. Сервис возвращает браузер на callback с `code` и `state`. `state` —
+   короткоживущий JWT (15 минут, `type: integration_state`) с id пользователя и
+   сервисом, поэтому callback не требует заголовка `Authorization`. У Stepik это
+   `/me/integrations/stepik/callback`, GitHub использует общий с входом
+   `/auth/github/callback` (у OAuth App один callback URL): поток распознаётся
+   по префиксу `sm-integration.` в `state` (вход передаёт обычную случайную
+   строку).
+3. Backend меняет код на токен, сохраняет его зашифрованным, делает первый
+   импорт и редиректит на `{FRONTEND_URL}/integrations?connected=github`
+   (ошибка — `?integration_error=…&integration_message=…`).
+
+```json
+{
+  "connections": [
+    {
+      "source": "github",
+      "configured": true,
+      "connected": true,
+      "account": "octocat",
+      "display_name": "The Octocat",
+      "avatar_url": "https://avatars.githubusercontent.com/u/583231",
+      "scope": "read:user user:email",
+      "connected_at": "2026-11-20T10:00:00Z",
+      "last_synced_at": "2026-11-20T10:00:04Z",
+      "last_run": {
+        "id": "…",
+        "source": "github",
+        "account": "octocat",
+        "created_at": "2026-11-20T10:00:04Z",
+        "scanned_items": 8,
+        "total_signals": 7,
+        "suggestions": [],
+        "unmatched": ["Go"],
+        "already_mastered": ["git-cli"]
+      }
+    }
+  ]
+}
+```
+
+`GET /{source}/connect` возвращает `{ "source": …, "authorize_url": … }`,
+`POST /{source}/sync` — `{ "connection": …, "run": … }`.
+
+Особенности:
+
+- `configured: false` — OAuth-ключи приложения не заданы; `GET /connect` в этом
+  случае отвечает `501`, а карточка показывает «Интеграция временно недоступна».
+- Подключение сохраняется только после успешного импорта: `404`/`503` от
+  сервиса не оставляют недописанную запись. Ошибка обмена кода — `502`.
+  Просроченный или чужой `state` — `400`.
+- `sync` переиспользует сохранённый токен (токен Stepik при истечении
+  обновляется автоматически); без подключения — `404 "Сервис не подключён"`.
+- `last_run` — последний прогон именно этого сервиса: истории GitHub и Stepik
+  независимы (хранится до 10 прогонов на сервис). Страница «Интеграции»
+  показывает их во вкладках «GitHub»/«Stepik» и открывает самый свежий;
+  отключение сервиса удаляет только его прогоны.
+- Токены и refresh-токены в ответах API не отдаются никогда; наружу выходят
+  только логин/имя, аватар и выданные `scope`.
+- Хранится не более 10 прогонов на сервис (`import_runs`), старые удаляются.
+- `disconnect` не удаляет навыки и стирает сохранённые токены.
+- `scanned_items` — сколько репозиториев (GitHub) или курсов (Stepik) реально
+  просмотрено; `evidence[].context` — где именно найден сигнал (репозиторий или
+  название курса).
+
+Переменные окружения и регистрация приложений:
+
+| Переменная | Где взять / что указать |
+|------------|-------------------------|
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | OAuth App на https://github.com/settings/developers |
+| `GITHUB_REDIRECT_URI` | один адрес для входа и подключения: `http://localhost:8000/api/v1/auth/github/callback` — его же вписываем в OAuth App как Authorization callback URL |
+| `STEPIK_CLIENT_ID`, `STEPIK_CLIENT_SECRET` | приложение на https://stepik.org/oauth2/applications/ |
+| `STEPIK_REDIRECT_URI` | `http://localhost:8000/api/v1/me/integrations/stepik/callback` — тот же адрес в настройках приложения Stepik |
+| `FRONTEND_URL` | куда возвращаем браузер после OAuth (`…/integrations?connected=…`) |
+| `TOKEN_ENCRYPTION_KEY` | необязательно; если не задан, ключ выводится из `SECRET_KEY`, и его смена требует переподключения интеграций |
+
+`configured: false` в `GET /me/integrations` означает, что переменные сервиса не
+заполнены (кнопка «Подключить» заблокирована, `connect` вернёт `501`). Локально и
+на сервере отличаются только хосты в `*_REDIRECT_URI` и `FRONTEND_URL`; для GitHub
+удобнее два OAuth App (dev и prod), потому что callback URL у приложения один.
+Порядок запуска: заполнить переменные → перезапустить backend → `alembic upgrade
+head` → проверить, что `/me/integrations` отдаёт `configured: true`.
+
+Пример — `apps/backend/.env.example`.
+
+Роуты — `app/api/v1/endpoints/integrations.py`, OAuth-обмен —
+`app/services/account_oauth.py`, логика — `app/services/integrations.py`,
+загрузка данных — `app/services/importers.py`, модели —
+`app/models/integration.py`.
+
+### Ручная отметка навыка
+
+| Method | Path | Описание |
+|--------|------|----------|
+| POST | `/me/skills/manual` | `skill_id`, `status` (`learning`/`mastered`), `note` (≤200 символов) |
+
+Навык должен относиться к целевой профессии, иначе `422
+"Навык не относится к вашей цели"`. Отметка получает `source = null`, а `note`
+хранится в `user_skills.note` и возвращается в `GET /me/skills`.
 
 ## Public (без auth)
 

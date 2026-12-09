@@ -299,7 +299,7 @@ export function AdminOverviewPage() {
           : null
       }
     >
-      <div className="mx-auto max-w-[1120px] px-4 py-8 sm:px-6">
+      <div className="w-full px-4 py-8 sm:px-6">
         {toast && (
           <button
             type="button"

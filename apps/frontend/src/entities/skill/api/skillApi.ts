@@ -1,6 +1,7 @@
 import { api } from '@/shared/api';
 import type {
   GapAnalysis,
+  ManualSkillPayload,
   PlanItem,
   PlanItemStatus,
   ProfessionMap,
@@ -30,6 +31,11 @@ export const skillApi = {
       status,
       selfScore: selfScore ?? null,
     });
+  },
+
+  /** POST /me/skills/manual — ручная отметка со страницы «Интеграции». */
+  markSkillManually(payload: ManualSkillPayload): Promise<UserSkill> {
+    return api.post<UserSkill>('/me/skills/manual', payload);
   },
 
   /** GET /me/gap/{profession_id} */

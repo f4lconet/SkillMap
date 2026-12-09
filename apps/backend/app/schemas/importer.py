@@ -2,16 +2,12 @@
 
 from __future__ import annotations
 
-import re
 import uuid
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field
 
 ImportSource = Literal["github", "stepik"]
-
-# Правила GitHub для логина: буквы/цифры/дефис, не более 39 символов
-GITHUB_LOGIN_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$")
 
 
 class ImportEvidence(BaseModel):
@@ -21,6 +17,9 @@ class ImportEvidence(BaseModel):
     title: str
     url: str = ""
     confidence: float
+    context: str = Field(
+        default="", description="Репозиторий GitHub или курс Stepik, где найден сигнал"
+    )
 
 
 class ImportSuggestion(BaseModel):
@@ -40,38 +39,6 @@ class ImportPreview(BaseModel):
     suggestions: list[ImportSuggestion] = Field(default_factory=list)
     unmatched: list[str] = Field(default_factory=list)
     already_mastered: list[str] = Field(default_factory=list)
-
-
-class GitHubImportRequest(BaseModel):
-    login: str = Field(min_length=1, max_length=39, description="Логин GitHub")
-    profession_id: uuid.UUID | None = Field(
-        default=None,
-        description="Ограничить подсказки профессией; по умолчанию — цель пользователя",
-    )
-
-    @field_validator("login")
-    @classmethod
-    def _check_login(cls, value: str) -> str:
-        value = value.strip().lstrip("@")
-        if not GITHUB_LOGIN_RE.match(value):
-            raise ValueError("Некорректный логин GitHub")
-        return value
-
-
-class StepikImportRequest(BaseModel):
-    course_ids: list[int] = Field(
-        min_length=1,
-        max_length=50,
-        description="id пройденных курсов Stepik (из ссылки /course/<id>)",
-    )
-    profession_id: uuid.UUID | None = None
-
-    @field_validator("course_ids")
-    @classmethod
-    def _check_ids(cls, value: list[int]) -> list[int]:
-        if any(course_id <= 0 for course_id in value):
-            raise ValueError("id курса Stepik должен быть положительным")
-        return value
 
 
 class ImportApplyRequest(BaseModel):

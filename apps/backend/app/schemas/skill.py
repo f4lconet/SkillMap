@@ -82,6 +82,11 @@ class ProfessionMapResponse(BaseModel):
 class UserSkillUpdate(BaseModel):
     status: SkillStatus
     self_score: int | None = Field(default=None, ge=1, le=5)
+    note: str | None = Field(
+        default=None,
+        max_length=300,
+        description="Комментарий: курс, проект или ссылка. Не передан — остаётся прежним",
+    )
 
 
 class UserSkillRead(BaseModel):
@@ -90,6 +95,21 @@ class UserSkillRead(BaseModel):
     skill_id: uuid.UUID
     status: SkillStatus
     self_score: int | None = None
+    source: str | None = Field(
+        default=None, description="NULL — отмечено вручную, иначе github/stepik/quiz"
+    )
+    note: str | None = None
+
+
+class ManualSkillRequest(BaseModel):
+    """Ручное добавление опыта со страницы «Интеграции»."""
+
+    skill_id: uuid.UUID
+    status: SkillStatus = SkillStatus.LEARNING
+    self_score: int | None = Field(default=None, ge=1, le=5)
+    note: str | None = Field(
+        default=None, max_length=300, description="Источник или комментарий"
+    )
 
 
 class UserSkillBulkItem(BaseModel):

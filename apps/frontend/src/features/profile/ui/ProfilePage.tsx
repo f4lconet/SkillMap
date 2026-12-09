@@ -282,7 +282,7 @@ export function ProfilePage() {
   if (loading && !user) {
     return (
       <AppShell breadcrumb={['Моё обучение', 'Профиль']}>
-        <div className="mx-auto max-w-5xl px-4 py-16 text-center text-body text-secondary sm:px-6">
+        <div className="w-full px-4 py-16 text-center text-body text-secondary sm:px-6">
           Загружаем профиль…
         </div>
       </AppShell>
@@ -292,7 +292,7 @@ export function ProfilePage() {
   if (!user) {
     return (
       <AppShell breadcrumb={['Моё обучение', 'Профиль']}>
-        <div className="mx-auto max-w-5xl px-4 py-16 sm:px-6">
+        <div className="w-full px-4 py-16 sm:px-6">
           <div className="rounded-2xl border border-danger/30 bg-danger-soft px-5 py-4 text-body text-danger">
             {error ?? 'Профиль недоступен'}
           </div>
@@ -320,7 +320,7 @@ export function ProfilePage() {
       goalProgress={progressPercent}
       userLevel={USER_LEVEL_LABELS[user.level ?? 'beginner']}
     >
-      <div className="mx-auto max-w-5xl px-4 py-4 sm:px-6 sm:py-8">
+      <div className="w-full px-4 py-4 sm:px-6 sm:py-8">
         <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
           <div>
             <h1 className="text-[28px] font-semibold leading-tight tracking-tight text-text sm:text-h2">Ваш профиль</h1>

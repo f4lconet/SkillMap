@@ -6,6 +6,7 @@ from app.api.deps import CurrentUser, DbSession, OptionalUser
 from app.schemas.skill import (
     DashboardResponse,
     GapAnalysisResponse,
+    ManualSkillRequest,
     PlanItemRead,
     PlanItemUpdate,
     ProfessionMapResponse,
@@ -17,6 +18,16 @@ from app.schemas.skill import (
 from app.services import skills as skills_service
 
 router = APIRouter(tags=["skills"])
+
+
+def _skill_read(row) -> UserSkillRead:
+    return UserSkillRead(
+        skill_id=row.skill_id,
+        status=row.status,
+        self_score=row.self_score,
+        source=row.source,
+        note=row.note,
+    )
 
 
 @router.get(
@@ -54,10 +65,7 @@ async def profession_graph(
 )
 async def my_skills(user: CurrentUser, db: DbSession):
     rows = await skills_service.list_user_skills(db, user)
-    return [
-        UserSkillRead(skill_id=r.skill_id, status=r.status, self_score=r.self_score)
-        for r in rows
-    ]
+    return [_skill_read(r) for r in rows]
 
 
 @router.put(
@@ -72,9 +80,21 @@ async def update_my_skill(
     db: DbSession,
 ):
     us = await skills_service.set_user_skill(db, user, skill_id, data)
-    return UserSkillRead(
-        skill_id=us.skill_id, status=us.status, self_score=us.self_score
-    )
+    return _skill_read(us)
+
+
+@router.post(
+    "/me/skills/manual",
+    response_model=UserSkillRead,
+    summary="Добавить опыт вручную: навык, статус и комментарий",
+)
+async def mark_skill_manually(
+    data: ManualSkillRequest,
+    user: CurrentUser,
+    db: DbSession,
+):
+    us = await skills_service.mark_skill_manually(db, user, data)
+    return _skill_read(us)
 
 
 @router.post(
@@ -88,10 +108,7 @@ async def bulk_my_skills(
     db: DbSession,
 ):
     rows = await skills_service.bulk_set_user_skills(db, user, data.skills)
-    return [
-        UserSkillRead(skill_id=r.skill_id, status=r.status, self_score=r.self_score)
-        for r in rows
-    ]
+    return [_skill_read(r) for r in rows]
 
 
 @router.get(

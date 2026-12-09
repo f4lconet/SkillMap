@@ -9,11 +9,12 @@ from app.models.enums import (
     SkillStatus,
     UserRole,
 )
+from app.models.integration import ImportRun, Integration
 from app.models.profession import Profession
+from app.models.resource import Plan, PlanItem, Resource
 from app.models.skill import ProfessionSkill, Skill, SkillDependency, UserSkill
 from app.models.tokens import EmailVerificationToken, PasswordResetToken, RefreshToken
 from app.models.user import User
-from app.models.resource import Plan, PlanItem, Resource
 
 __all__ = [
     "AdminEvent",
@@ -21,6 +22,8 @@ __all__ = [
     "DependencyType",
     "Direction",
     "EmailVerificationToken",
+    "ImportRun",
+    "Integration",
     "Level",
     "PasswordResetToken",
     "PlanItemStatus",

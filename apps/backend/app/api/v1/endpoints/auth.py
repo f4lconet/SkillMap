@@ -1,11 +1,11 @@
 from typing import Annotated
-import secrets
 
 from fastapi import APIRouter, BackgroundTasks, Cookie, HTTPException, Query, Response, status
 from fastapi.responses import RedirectResponse
 
 from app.api.deps import CurrentUser, DbSession
 from app.core.config import get_settings
+from app.core.security import is_integration_state, new_login_state
 from app.schemas.auth import (
     EmailVerifyRequest,
     LoginRequest,
@@ -16,8 +16,9 @@ from app.schemas.auth import (
     TokenResponse,
 )
 from app.services import auth as auth_service
-from app.services.email import send_password_reset_email, send_verification_email
 from app.services import github_oauth as gh_service
+from app.services import integrations as integrations_service
+from app.services.email import send_password_reset_email, send_verification_email
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -134,25 +135,37 @@ async def resend_verification(
 @router.get("/github")
 async def github_login():
     """Редирект на GitHub OAuth."""
-    state = secrets.token_urlsafe(16)
+    state = new_login_state()
     url = gh_service.build_github_authorize_url(state)
-    return RedirectResponse(url)
+    return RedirectResponse(url, status_code=302)
 
 
 @router.get("/github/callback")
 async def github_callback(
     response: Response,
     db: DbSession,
-    code: str = Query(...)
+    code: str | None = Query(default=None),
+    state: str | None = Query(default=None),
+    error: str | None = Query(default=None),
 ):
-    settings = get_settings()
+    base = get_settings().frontend_base
+    # Подключение аккаунта на странице «Интеграции» приходит на тот же callback,
+    # что и вход: поток различается по префиксу подписанного `state`.
+    if is_integration_state(state):
+        query = await integrations_service.finish_connect(
+            db, source="github", state=state, code=code, error=error
+        )
+        return RedirectResponse(
+            integrations_service.integrations_page_url(query), status_code=302
+        )
+    if error or not code:
+        return RedirectResponse(f"{base}/auth?error=github_failed", status_code=302)
     try:
         user, access, refresh = await gh_service.login_or_register_via_github(db, code)
     except Exception:
-        return RedirectResponse(f"{settings.frontend_url}/auth?error=github_failed")
+        return RedirectResponse(f"{base}/auth?error=github_failed", status_code=302)
     _set_refresh_cookie(response, refresh)
-    redirect_url = (
-        f"{settings.frontend_url}/auth/callback"
-        f"?access_token={access}&email_verified=true"
+    redirect_url = f"{base}/auth/callback?access_token={access}&email_verified=true"
+    return RedirectResponse(
+        redirect_url, headers=dict(response.headers), status_code=302
     )
-    return RedirectResponse(redirect_url, headers=dict(response.headers))

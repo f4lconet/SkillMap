@@ -1,10 +1,9 @@
 """Тесты импорта навыков из GitHub и Stepik (неделя 5, п.3 — приоритет Should).
 
 Две части:
-  * маппинг сигналов в навыки — чистые функции без сети, проверяем
-    детерминированно на синтетических навыках;
-  * HTTP-эндпоинты — с подменой `fetch_*_signals`, поэтому в тестах нет
-    обращений к api.github.com и stepik.org.
+  * маппинг сигналов в навыки и разбор ответов сервисов — чистые функции без
+    сети, проверяем детерминированно;
+  * HTTP-эндпоинт `apply` — запись только выбранных пользователем навыков.
 """
 
 from __future__ import annotations
@@ -17,7 +16,14 @@ import pytest_asyncio
 from httpx import AsyncClient
 from sqlalchemy import select
 
-from app.models import Skill, UserSkill
+from app.models import (
+    Profession,
+    ProfessionSkill,
+    ProfessionStatus,
+    Skill,
+    User,
+    UserSkill,
+)
 from app.services import importers as importers_service
 from app.services.import_mapping import (
     COURSE_CONFIDENCE,
@@ -137,91 +143,37 @@ async def python_skill(session_factory) -> uuid.UUID:
         return skill.id
 
 
-def _stub_github(monkeypatch, signals):
-    async def fake(login: str):
-        assert login == "octocat"
-        return signals
-
-    monkeypatch.setattr(importers_service, "fetch_github_signals", fake)
-
-
-@pytest.mark.asyncio
-async def test_github_preview_lists_suggestions(
-    auth_client: AsyncClient, python_skill, monkeypatch
-):
-    _stub_github(monkeypatch, [Signal("github", "Python", confidence=LANGUAGE_CONFIDENCE)])
-
-    r = await auth_client.post(
-        "/api/v1/me/import/github/preview", json={"login": "@octocat"}
-    )
-
-    assert r.status_code == 200, r.text
-    body = r.json()
-    assert body["source"] == "github"
-    assert body["account"] == "octocat"
-    assert body["total_signals"] == 1
-    assert [s["slug"] for s in body["suggestions"]] == ["py-basics"]
-    assert body["suggestions"][0]["evidence"][0]["title"] == "Python"
-
-
-@pytest.mark.asyncio
-async def test_github_preview_does_not_write_progress(
-    auth_client: AsyncClient, python_skill, session_factory, monkeypatch
-):
-    _stub_github(monkeypatch, [Signal("github", "Python", confidence=LANGUAGE_CONFIDENCE)])
-
-    await auth_client.post("/api/v1/me/import/github/preview", json={"login": "octocat"})
-
+@pytest_asyncio.fixture
+async def goal_profession(auth_client: AsyncClient, python_skill, session_factory):
+    """Целевая профессия с навыком Python: подтверждать можно только в её карту."""
     async with session_factory() as db:
-        assert (await db.scalars(select(UserSkill))).all() == []
-
-
-@pytest.mark.asyncio
-async def test_preview_marks_already_mastered(
-    auth_client: AsyncClient, python_skill, monkeypatch
-):
-    r = await auth_client.post(
-        "/api/v1/me/skills/bulk",
-        json={"skills": [{"skill_id": str(python_skill), "status": "mastered"}]},
-    )
-    assert r.status_code == 200, r.text
-    _stub_github(monkeypatch, [Signal("github", "Python", confidence=LANGUAGE_CONFIDENCE)])
-
-    r = await auth_client.post(
-        "/api/v1/me/import/github/preview", json={"login": "octocat"}
-    )
-
-    body = r.json()
-    assert body["already_mastered"] == ["py-basics"]
-    assert body["suggestions"] == []
-
-
-@pytest.mark.asyncio
-async def test_stepik_preview_uses_course_titles(
-    auth_client: AsyncClient, python_skill, monkeypatch
-):
-    async def fake(course_ids):
-        assert list(course_ids) == [67, 512]
-        return [
-            Signal("stepik", "Python: основы и применение", confidence=COURSE_CONFIDENCE)
-        ]
-
-    monkeypatch.setattr(importers_service, "fetch_stepik_signals", fake)
-
-    r = await auth_client.post(
-        "/api/v1/me/import/stepik/preview", json={"course_ids": [67, 512]}
-    )
-
-    assert r.status_code == 200, r.text
-    body = r.json()
-    assert body["source"] == "stepik"
-    assert body["account"] == "67, 512"
-    assert [s["slug"] for s in body["suggestions"]] == ["py-basics"]
+        profession = Profession(
+            slug="python-goal",
+            title="Разработчик на Python",
+            direction="Разработка",
+            description="Серверные приложения",
+            status=ProfessionStatus.PUBLISHED,
+            skills_count=1,
+        )
+        db.add(profession)
+        await db.flush()
+        db.add(
+            ProfessionSkill(
+                profession_id=profession.id,
+                skill_id=python_skill,
+                position=0,
+                is_core=True,
+            )
+        )
+        user = await db.scalar(select(User))
+        user.target_profession_id = profession.id
+        await db.commit()
+        return profession.id
 
 
 @pytest.mark.asyncio
 async def test_apply_marks_mastered_with_source(
-    auth_client: AsyncClient, python_skill, session_factory
+    auth_client: AsyncClient, goal_profession, python_skill, session_factory
 ):
     payload = {"skill_ids": [str(python_skill)], "source": "github", "self_score": 4}
 
@@ -243,7 +195,45 @@ async def test_apply_marks_mastered_with_source(
 
 
 @pytest.mark.asyncio
-async def test_apply_unknown_skill_returns_404(auth_client: AsyncClient):
+async def test_apply_without_goal_is_rejected(
+    auth_client: AsyncClient, python_skill, session_factory
+):
+    """До выбора профессии подсказки — только предпросмотр, отметки не создаются."""
+    r = await auth_client.post(
+        "/api/v1/me/import/apply",
+        json={"skill_ids": [str(python_skill)], "source": "github"},
+    )
+
+    assert r.status_code == 422, r.text
+    assert "выберите профессию" in r.json()["detail"].lower()
+    async with session_factory() as db:
+        assert (await db.scalars(select(UserSkill))).all() == []
+
+
+@pytest.mark.asyncio
+async def test_apply_skill_outside_goal_is_rejected(
+    auth_client: AsyncClient, goal_profession, session_factory
+):
+    async with session_factory() as db:
+        extra = Skill(slug="k8s", title="Kubernetes", category="Инфраструктура")
+        db.add(extra)
+        await db.commit()
+        await db.refresh(extra)
+        extra_id = extra.id
+
+    r = await auth_client.post(
+        "/api/v1/me/import/apply",
+        json={"skill_ids": [str(extra_id)], "source": "github"},
+    )
+
+    assert r.status_code == 422, r.text
+    assert "k8s" in r.json()["detail"]
+    async with session_factory() as db:
+        assert (await db.scalars(select(UserSkill))).all() == []
+
+
+@pytest.mark.asyncio
+async def test_apply_unknown_skill_returns_404(auth_client: AsyncClient, goal_profession):
     r = await auth_client.post(
         "/api/v1/me/import/apply", json={"skill_ids": [str(uuid.uuid4())]}
     )
@@ -252,43 +242,28 @@ async def test_apply_unknown_skill_returns_404(auth_client: AsyncClient):
 
 @pytest.mark.asyncio
 async def test_import_requires_auth(client: AsyncClient):
-    r = await client.post("/api/v1/me/import/github/preview", json={"login": "octocat"})
+    r = await client.post(
+        "/api/v1/me/import/apply", json={"skill_ids": [str(uuid.uuid4())]}
+    )
     assert r.status_code == 401, r.text
 
 
-@pytest.mark.asyncio
-async def test_invalid_github_login_rejected(auth_client: AsyncClient):
-    r = await auth_client.post(
-        "/api/v1/me/import/github/preview", json={"login": "не логин!"}
-    )
-    assert r.status_code == 422, r.text
+def test_stepik_course_signals_parse_titles():
+    """Разбор ответа Stepik: заголовок курса + его описание как мягкий сигнал."""
+    courses = [
+        {
+            "id": 63054,
+            "title": "Интерактивный тренажер по SQL",
+            "summary": "Практика SQL",
+        },
+        {"id": 67, "title": ""},
+    ]
 
+    fetched = importers_service._stepik_course_signals(courses)
 
-@pytest.mark.asyncio
-async def test_stepik_fetch_parses_courses(monkeypatch):
-    """Проверяем разбор ответа Stepik без реального запроса."""
-    payload = {
-        "courses": [
-            {
-                "id": 63054,
-                "title": "Интерактивный тренажер по SQL",
-                "summary": "Практика SQL",
-            },
-            {"id": 67, "title": ""},
-        ]
-    }
-
-    async def fake_get_json(url, **kwargs):
-        assert url == importers_service.STEPIK_API_URL
-        assert kwargs["params"] == {"ids[]": [63054, 67]}
-        return payload
-
-    monkeypatch.setattr(importers_service, "_get_json", fake_get_json)
-
-    signals = await importers_service.fetch_stepik_signals([63054, 67])
-
-    assert [s.title for s in signals] == [
+    assert [s.title for s in fetched.signals] == [
         "Интерактивный тренажер по SQL",
         "Практика SQL",
     ]
-    assert signals[0].url == "https://stepik.org/course/63054"
+    assert fetched.signals[0].url == "https://stepik.org/course/63054"
+    assert fetched.scanned_items == 1

@@ -204,6 +204,8 @@ class Signal:
     title: str
     url: str = ""
     confidence: float = COURSE_CONFIDENCE
+    # Где именно найден сигнал: репозиторий GitHub или название курса Stepik
+    context: str = ""
 
 
 @dataclass(slots=True)

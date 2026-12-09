@@ -18,25 +18,25 @@ const styles: Record<
   { box: string; dot: string; label: string; labelClass: string }
 > = {
   published: {
-    box: 'border-[#B8E0C8] bg-[#E7F5EE] text-text',
+    box: 'border-success bg-[#E7F5EE] text-text hover:bg-[#DDF1E6]',
     dot: 'bg-success',
     label: 'Опубликован',
     labelClass: 'text-success',
   },
   modified: {
-    box: 'border-accent bg-accent text-white shadow-soft',
+    box: 'border-accent bg-accent text-white shadow-soft hover:bg-[#494DC8]',
     dot: 'bg-white',
     label: 'Есть изменения',
     labelClass: 'text-white/80',
   },
   new: {
-    box: 'border-[#E8D4A8] bg-[#FFF8E8] text-text',
+    box: 'border-warning bg-[#FFF8E8] text-text hover:bg-[#FFF1D4]',
     dot: 'bg-warning',
     label: 'Новый',
     labelClass: 'text-warning',
   },
   draft: {
-    box: 'border-border bg-surface text-secondary',
+    box: 'border-accent bg-surface text-secondary hover:bg-page',
     dot: 'bg-[#C5CBD6]',
     label: 'Черновик',
     labelClass: 'text-secondary',
@@ -50,9 +50,10 @@ function AdminSkillNodeComponent({ data, selected }: NodeProps<AdminFlowNode>) {
   return (
     <div
       className={cn(
-        'min-w-[148px] max-w-[180px] rounded-xl border px-3 py-2.5 transition-shadow',
+        'min-w-[148px] max-w-[180px] cursor-pointer rounded-xl border-[1.5px] px-3 py-2.5 transition-colors',
         s.box,
-        selected && !isMod && 'ring-2 ring-accent/40 ring-offset-1'
+        selected && !isMod && 'ring-2 ring-accent/40 ring-offset-1',
+        data.publishState === 'draft' && 'opacity-80'
       )}
     >
       <Handle type="target" position={Position.Left} className="!h-2 !w-2 !border-0 !bg-[#A8B0C0]" />

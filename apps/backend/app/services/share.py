@@ -37,7 +37,7 @@ TOKEN_BYTES = 24
 
 
 def _frontend_base() -> str:
-    return get_settings().frontend_url.rstrip("/")
+    return get_settings().frontend_base
 
 
 def share_url(token: str) -> str:

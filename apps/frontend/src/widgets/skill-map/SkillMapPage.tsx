@@ -167,7 +167,7 @@ export function SkillMapPage() {
 
   return header(
     <>
-    <div className="mx-auto max-w-[1200px] px-4 py-4 sm:px-6 sm:py-6">
+    <div className="w-full px-4 py-4 sm:px-6 sm:py-6">
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>

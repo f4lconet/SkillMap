@@ -98,7 +98,7 @@ export function GapAnalysisPage() {
   if (loading) {
     return (
       <AppShell {...shellProps}>
-        <div className="mx-auto max-w-[1200px] px-4 py-16 text-center text-body text-secondary sm:px-6">
+        <div className="w-full px-4 py-16 text-center text-body text-secondary sm:px-6">
           Считаем пробелы в навыках…
         </div>
       </AppShell>
@@ -108,7 +108,7 @@ export function GapAnalysisPage() {
   if (error) {
     return (
       <AppShell {...shellProps}>
-        <div className="mx-auto max-w-[1200px] px-4 py-16 sm:px-6">
+        <div className="w-full px-4 py-16 sm:px-6">
           <div className="rounded-2xl border border-danger/30 bg-danger-soft px-5 py-4 text-body text-danger">
             {error}
           </div>
@@ -123,7 +123,7 @@ export function GapAnalysisPage() {
   if (!user?.targetProfession) {
     return (
       <AppShell {...shellProps}>
-        <div className="mx-auto max-w-[1200px] px-4 py-16 sm:px-6">
+        <div className="w-full px-4 py-16 sm:px-6">
           <h1 className="text-[28px] font-semibold leading-tight tracking-tight text-text sm:text-h2">Цель пока не выбрана</h1>
           <p className="mt-2 max-w-xl text-body leading-relaxed text-secondary">
             Выберите профессию и отметьте известные навыки — после этого покажем,
@@ -142,7 +142,7 @@ export function GapAnalysisPage() {
   if (!view || view.total === 0) {
     return (
       <AppShell {...shellProps}>
-        <div className="mx-auto max-w-[1200px] px-4 py-16 sm:px-6">
+        <div className="w-full px-4 py-16 sm:px-6">
           <h1 className="text-[28px] font-semibold leading-tight tracking-tight text-text sm:text-h2">
             Gap Analysis ещё не готов
           </h1>
@@ -168,7 +168,7 @@ export function GapAnalysisPage() {
   return (
     <>
       <AppShell {...shellProps}>
-        <div className="mx-auto max-w-[1200px] px-4 py-4 sm:px-6 sm:py-6">
+        <div className="w-full px-4 py-4 sm:px-6 sm:py-6">
         {/* Header */}
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>

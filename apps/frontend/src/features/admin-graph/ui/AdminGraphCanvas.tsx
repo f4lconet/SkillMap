@@ -1,12 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, type MouseEvent as ReactMouseEvent } from 'react';
 import {
   ReactFlow,
   Background,
   Controls,
+  MiniMap,
   useNodesState,
-  useEdgesState,
   type Node,
   type Edge,
   type NodeTypes,
@@ -20,16 +20,30 @@ import {
   type AdminGraphEdge,
   type AdminGraphNode,
   type NodePosition,
+  type PublishStatus,
 } from '@/entities/admin-graph';
 
 const nodeTypes: NodeTypes = {
   adminSkill: AdminSkillNode,
 };
 
-const EDGE_STYLE = {
-  required: { stroke: '#C5CBD6', strokeWidth: 1.5 },
-  recommended: { stroke: '#A8B0C0', strokeWidth: 1.5, strokeDasharray: '6 4' },
-} as const;
+/**
+ * Те же параметры оформления, что на студенческой карте
+ * (features/skill-map/ui/SkillMapCanvas), — редактор выглядит как финальная карта.
+ */
+const EDGE_STYLE = { stroke: '#C5CBD6', strokeWidth: 2 };
+const EDGE_ACTIVE_STROKE_WIDTH = 4;
+const EDGE_ACTIVE_MARKER_SIZE = 20;
+const EDGE_MARKER_SIZE = 14;
+const RECOMMENDED_DASH = '5 5';
+
+/** Цвет связи совпадает со статусом узла, в который она входит (как у студента). */
+const publishStateColor: Record<PublishStatus, string> = {
+  published: '#218166',
+  modified: '#5357D9',
+  new: '#A66B17',
+  draft: '#C5CBD6',
+};
 
 type Props = {
   nodes: AdminGraphNode[];
@@ -58,20 +72,52 @@ function toFlowNodes(
   }));
 }
 
-function toFlowEdges(edges: AdminGraphEdge[]): Edge[] {
-  return edges.map((edge) => ({
-    id: edge.id,
-    source: edge.prerequisiteId,
-    target: edge.skillId,
-    type: 'smoothstep',
-    style: EDGE_STYLE[edge.depType],
-    markerEnd: {
-      type: MarkerType.ArrowClosed,
-      width: 14,
-      height: 14,
-      color: EDGE_STYLE[edge.depType].stroke,
-    },
-  }));
+function toFlowEdges(
+  edges: AdminGraphEdge[],
+  nodes: AdminGraphNode[],
+  selectedId: string | null
+): Edge[] {
+  const colorByNodeId = new Map(
+    nodes.map((node) => [node.id, publishStateColor[node.publishState]])
+  );
+  const hasSelection = selectedId != null;
+
+  return edges.map((edge) => {
+    const color = colorByNodeId.get(edge.skillId) ?? EDGE_STYLE.stroke;
+    // При выбранном узле его входящие и исходящие связи выделяются,
+    // остальные приглушаются, чтобы фокус был на выбранном навыке.
+    const isConnected =
+      hasSelection &&
+      (edge.prerequisiteId === selectedId || edge.skillId === selectedId);
+    const isDimmed = hasSelection && !isConnected;
+    const markerSize = isConnected ? EDGE_ACTIVE_MARKER_SIZE : EDGE_MARKER_SIZE;
+
+    return {
+      id: edge.id,
+      source: edge.prerequisiteId,
+      target: edge.skillId,
+      type: 'default',
+      animated: false,
+      zIndex: isConnected ? 1000 : 0,
+      className: isDimmed ? 'skill-edge skill-edge-dimmed' : 'skill-edge',
+      style: {
+        ...EDGE_STYLE,
+        stroke: color,
+        strokeWidth: isConnected
+          ? EDGE_ACTIVE_STROKE_WIDTH
+          : EDGE_STYLE.strokeWidth,
+        ...(edge.depType === 'recommended'
+          ? { strokeDasharray: RECOMMENDED_DASH }
+          : {}),
+      },
+      markerEnd: {
+        type: MarkerType.ArrowClosed,
+        width: markerSize,
+        height: markerSize,
+        color,
+      },
+    };
+  });
 }
 
 export function AdminGraphCanvas({
@@ -86,56 +132,72 @@ export function AdminGraphCanvas({
     () => toFlowNodes(nodes, positions, selectedId),
     [nodes, positions, selectedId]
   );
-  const flowEdges = useMemo(() => toFlowEdges(edges), [edges]);
+  const flowEdges = useMemo(
+    () => toFlowEdges(edges, nodes, selectedId),
+    [edges, nodes, selectedId]
+  );
 
   const [rfNodes, setRfNodes, onNodesChange] = useNodesState(flowNodes);
-  const [rfEdges, , onEdgesChange] = useEdgesState(flowEdges);
 
-  // Пересинхронизация после загрузки графа, создания/удаления узлов и drag&drop.
+  // Пересинхронизация после загрузки графа, создания/удаления узлов,
+  // правки навыка и drag&drop.
   const layoutKey = useMemo(
     () =>
       nodes
-        .map((n) => `${n.id}:${n.posX ?? 'auto'}:${n.posY ?? 'auto'}:${n.publishState}`)
+        .map(
+          (n) =>
+            `${n.id}:${n.posX ?? 'auto'}:${n.posY ?? 'auto'}:${n.publishState}:${n.title}:${n.subtitle}`
+        )
         .join('|'),
     [nodes]
   );
 
   useEffect(() => {
-    setRfNodes(flowNodes);
-  }, [layoutKey, flowNodes, setRfNodes]);
+    setRfNodes(flowNodes.map((node) => ({ ...node, data: { ...node.data } })));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [layoutKey, setRfNodes]);
 
   const onNodeClick = useCallback(
-    (_: React.MouseEvent, node: Node) => onSelect(node.id),
+    (_: ReactMouseEvent, node: Node) => onSelect(node.id),
     [onSelect]
   );
 
+  const onPaneClick = useCallback(() => onSelect(null), [onSelect]);
+
+  const onNodeDragStop = useCallback(
+    (_: unknown, node: Node) => onNodeMove(node.id, node.position.x, node.position.y),
+    [onNodeMove]
+  );
+
   return (
-    <div className="relative h-[420px] w-full rounded-xl bg-[#F8F9FC]">
+    <div className="relative h-[560px] w-full rounded-2xl border border-border bg-[#F8F9FC]">
       <ReactFlow
         nodes={rfNodes}
-        edges={rfEdges}
+        edges={flowEdges}
         onNodesChange={onNodesChange}
-        onEdgesChange={onEdgesChange}
         nodeTypes={nodeTypes}
         onNodeClick={onNodeClick}
-        onNodeDragStop={(_, node) =>
-          onNodeMove(node.id, node.position.x, node.position.y)
-        }
-        onPaneClick={() => onSelect(null)}
+        onNodeDragStop={onNodeDragStop}
+        onPaneClick={onPaneClick}
         fitView
-        fitViewOptions={{ padding: 0.2 }}
-        minZoom={0.4}
+        fitViewOptions={{ padding: 0.2, maxZoom: 0.9 }}
+        minZoom={0.3}
         maxZoom={1.5}
-        connectionLineType={ConnectionLineType.SmoothStep}
-        proOptions={{ hideAttribution: true }}
+        connectionLineType={ConnectionLineType.Bezier}
         nodesDraggable
         nodesConnectable={false}
         elementsSelectable
+        defaultEdgeOptions={{ type: 'default', style: EDGE_STYLE }}
       >
         <Background gap={20} size={1} color="#E3E7F0" />
         <Controls
           showInteractive={false}
           className="!overflow-hidden !rounded-xl !border !border-border !bg-surface !shadow-soft"
+        />
+        <MiniMap
+          nodeStrokeWidth={2}
+          className="!overflow-hidden !rounded-xl !border !border-border !bg-surface"
+          maskColor="rgba(246,247,251,0.7)"
         />
       </ReactFlow>
       {nodes.length === 0 && (

@@ -49,6 +49,18 @@ export interface UserSkill {
   skillId: string;
   status: SkillStatus;
   selfScore: number | null;
+  /** Откуда навык: 'github' | 'stepik'; null — отмечен вручную. */
+  source: string | null;
+  /** Источник или комментарий, который пользователь ввёл сам. */
+  note: string | null;
+}
+
+/** app/schemas/skill.py::ManualSkillRequest */
+export interface ManualSkillPayload {
+  skillId: string;
+  status?: SkillStatus;
+  selfScore?: number | null;
+  note?: string | null;
 }
 
 /** app/schemas/skill.py::SkillBrief */

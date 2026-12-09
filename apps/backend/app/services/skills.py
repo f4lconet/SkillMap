@@ -36,6 +36,7 @@ from app.schemas.skill import (
     DashboardWeekActivity,
     GapAnalysisItem,
     GapAnalysisResponse,
+    ManualSkillRequest,
     PlanItemUpdate,
     PrerequisiteRef,
     ProfessionMapResponse,
@@ -348,6 +349,48 @@ async def set_user_skill(
         db.add(us)
     us.status = data.status.value
     us.self_score = data.self_score
+    if data.note is not None:
+        us.note = data.note
+    await db.commit()
+    await db.refresh(us)
+    return us
+
+
+async def mark_skill_manually(
+    db: AsyncSession, user: User, data: ManualSkillRequest
+) -> UserSkill:
+    """Ручная отметка со страницы «Интеграции»: навык + комментарий.
+
+    Навык должен относиться к целевой профессии — иначе карта и план поедут.
+    Источник не проставляем: NULL в `user_skills.source` и означает «вручную».
+    """
+    skill = await get_skill_or_404(db, data.skill_id)
+    if user.target_profession_id is not None:
+        link = await db.scalar(
+            select(ProfessionSkill.id).where(
+                ProfessionSkill.profession_id == user.target_profession_id,
+                ProfessionSkill.skill_id == skill.id,
+            )
+        )
+        if link is None:
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_ENTITY,
+                "Навык не относится к вашей цели",
+            )
+
+    us = await db.scalar(
+        select(UserSkill).where(
+            UserSkill.user_id == user.id, UserSkill.skill_id == skill.id
+        )
+    )
+    if us is None:
+        us = UserSkill(user_id=user.id, skill_id=skill.id)
+        db.add(us)
+    us.status = data.status.value
+    if data.self_score is not None:
+        us.self_score = data.self_score
+    if data.note is not None:
+        us.note = data.note
     await db.commit()
     await db.refresh(us)
     return us

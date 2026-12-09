@@ -41,7 +41,7 @@ class Resource(Base, IdMixin, TimestampMixin):
         DateTime(timezone=True), nullable=True
     )
 
-    skill: Mapped["Skill"] = relationship(  # noqa: F821
+    skill: Mapped[Skill] = relationship(  # noqa: F821
         back_populates="resources", lazy="joined"
     )
 
@@ -93,4 +93,4 @@ class PlanItem(Base, IdMixin, TimestampMixin):
     )  # planned | in_progress | done
 
     plan: Mapped[Plan] = relationship(back_populates="items")
-    skill: Mapped["Skill"] = relationship(lazy="joined")  # noqa: F821
+    skill: Mapped[Skill] = relationship(lazy="joined")  # noqa: F821

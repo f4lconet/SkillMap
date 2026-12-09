@@ -18,20 +18,20 @@ GITHUB_USER_URL = "https://api.github.com/user"
 GITHUB_EMAILS_URL = "https://api.github.com/user/emails"
 
 
-def _github_configured() -> bool:
+def github_configured() -> bool:
     s = get_settings()
     return bool(s.github_client_id and s.github_client_secret and s.github_redirect_uri)
 
 
-def build_github_authorize_url(state: str) -> str:
-    if not _github_configured():
+def build_github_authorize_url(state: str, scope: str = "read:user user:email") -> str:
+    if not github_configured():
         raise HTTPException(status.HTTP_501_NOT_IMPLEMENTED, "GitHub OAuth не настроен")
     s = get_settings()
     from urllib.parse import urlencode
     params = {
         "client_id": s.github_client_id,
         "redirect_uri": s.github_redirect_uri,
-        "scope": "read:user user:email",
+        "scope": scope,
         "state": state,
     }
     return f"{GITHUB_AUTHORIZE_URL}?{urlencode(params)}"

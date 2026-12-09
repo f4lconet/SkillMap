@@ -37,7 +37,7 @@ export function DashboardPage() {
   if (loading && !dashboard) {
     return (
       <AppShell {...shellProps}>
-        <div className="mx-auto max-w-[1080px] px-4 py-16 text-center text-[15px] text-secondary sm:px-6">
+        <div className="w-full px-4 py-16 text-center text-[15px] text-secondary sm:px-6">
           Собираем ваш прогресс…
         </div>
       </AppShell>
@@ -47,7 +47,7 @@ export function DashboardPage() {
   if (error) {
     return (
       <AppShell {...shellProps}>
-        <div className="mx-auto max-w-[1080px] px-4 py-16 sm:px-6">
+        <div className="w-full px-4 py-16 sm:px-6">
           <div className="rounded-2xl border border-danger/30 bg-danger-soft px-5 py-4 text-[15px] text-danger">
             {error}
           </div>
@@ -62,7 +62,7 @@ export function DashboardPage() {
   if (!dashboard || !hasGoal) {
     return (
       <AppShell {...shellProps}>
-        <div className="mx-auto w-full max-w-[1080px] px-4 py-4 sm:px-6 sm:py-6">
+        <div className="w-full px-4 py-4 sm:px-6 sm:py-6">
           <DashboardGreeting
             userName={user?.name ?? ''}
             professionTitle={null}
@@ -89,7 +89,7 @@ export function DashboardPage() {
 
   return (
     <AppShell {...shellProps}>
-      <div className="mx-auto w-full max-w-[1080px] px-4 py-4 sm:px-6 sm:py-6">
+      <div className="w-full px-4 py-4 sm:px-6 sm:py-6">
         <DashboardGreeting
           userName={user?.name ?? ''}
           professionTitle={dashboard.kpi.targetProfessionTitle}

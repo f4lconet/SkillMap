@@ -45,7 +45,7 @@ class Skill(Base, IdMixin, TimestampMixin):
         cascade="all, delete-orphan",
     )
 
-    resources: Mapped[list["Resource"]] = relationship(  # noqa: F821
+    resources: Mapped[list[Resource]] = relationship(  # noqa: F821
         back_populates="skill",
         cascade="all, delete-orphan",
         order_by="Resource.position",
@@ -98,7 +98,7 @@ class ProfessionSkill(Base, IdMixin, TimestampMixin):
     is_core: Mapped[bool] = mapped_column(Boolean, default=True)
 
     skill: Mapped[Skill] = relationship(back_populates="profession_links", lazy="joined")
-    profession: Mapped["Profession"] = relationship(  # noqa: F821
+    profession: Mapped[Profession] = relationship(  # noqa: F821
         back_populates="skill_links", lazy="joined"
     )
 
@@ -123,3 +123,5 @@ class UserSkill(Base, IdMixin, TimestampMixin):
     self_score: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # Откуда навык взялся: NULL — вручную, иначе github/stepik/quiz
     source: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    # Свободный комментарий пользователя: курс, проект, ссылка
+    note: Mapped[str | None] = mapped_column(String(300), nullable=True)

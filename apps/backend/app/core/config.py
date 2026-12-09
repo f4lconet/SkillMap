@@ -1,8 +1,9 @@
 from functools import lru_cache
+from typing import Literal
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from typing import Literal
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
@@ -25,16 +26,28 @@ class Settings(BaseSettings):
     smtp_port: int = 1025
     mail_from: str = "SkillMap <no-reply@skillmap.local>"
 
-    # GitHub OAuth
+    # GitHub OAuth: вход и подключение аккаунта используют один callback URL —
+    # поток интеграции распознаётся по подписанному `state`.
     github_client_id: str | None = None
     github_client_secret: str | None = None
     github_redirect_uri: str | None = None
-    # Необязательный токен для импорта: поднимает лимит GitHub API 60 → 5000 req/h
-    github_import_token: str | None = None
+
+    # Stepik OAuth2: ключи приложения — https://stepik.org/oauth2/applications/
+    stepik_client_id: str | None = None
+    stepik_client_secret: str | None = None
+    stepik_redirect_uri: str | None = None
+
+    # Ключ шифрования токенов внешних сервисов. Если не задан, выводится из SECRET_KEY.
+    token_encryption_key: str | None = None
 
     @property
     def is_development(self) -> bool:
         return self.environment == "development"
+
+    @property
+    def frontend_base(self) -> str:
+        """Адрес фронтенда без завершающего слэша — для сборки ссылок в редиректах."""
+        return self.frontend_url.rstrip("/")
 
 
 @lru_cache

@@ -49,7 +49,7 @@ class Profession(Base, IdMixin, TimestampMixin):
         DateTime(timezone=True), nullable=True
     )
 
-    skill_links: Mapped[list["ProfessionSkill"]] = relationship(  # noqa: F821
+    skill_links: Mapped[list[ProfessionSkill]] = relationship(  # noqa: F821
         "ProfessionSkill",
         back_populates="profession",
         cascade="all, delete-orphan",

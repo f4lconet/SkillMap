@@ -291,7 +291,7 @@ export function AdminHistoryPage() {
           : null
       }
     >
-      <div className="mx-auto max-w-[1120px] px-4 py-8 sm:px-6">
+      <div className="w-full px-4 py-8 sm:px-6">
         {error && (
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/20 bg-danger-soft px-4 py-2.5 text-xs text-danger">
             <span>{error}</span>

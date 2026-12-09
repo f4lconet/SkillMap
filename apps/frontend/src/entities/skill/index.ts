@@ -2,6 +2,7 @@ export type {
   DependencyType,
   GapAnalysis,
   GapAnalysisItem,
+  ManualSkillPayload,
   PlanItem,
   PlanItemStatus,
   PrerequisiteRef,
