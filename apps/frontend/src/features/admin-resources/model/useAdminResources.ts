@@ -1,9 +1,10 @@
-﻿'use client';
+'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ApiClientError } from '@/shared/api';
-import { authApi } from '@/features/auth';
+import { authApi, redirectToAuth } from '@/features/auth';
+import { ROUTES } from '@/shared/config';
 import {
   adminGraphApi,
   type AdminProfession,
@@ -25,7 +26,6 @@ import {
   type SortDirection,
 } from '@/entities/admin-resource';
 
-const AUTH_REDIRECT = '/auth';
 const FORBIDDEN =
   'Недостаточно прав: раздел доступен только редакторам. Войдите под аккаунтом редактора.';
 const LOAD_ERROR =
@@ -178,11 +178,17 @@ export function useAdminResources(): AdminResourcesState {
     []
   );
 
-  const redirectIfUnauthorized = useCallback(
+  const redirectIfDenied = useCallback(
     (err: unknown): boolean => {
-      if (err instanceof ApiClientError && err.status === 401) {
-        router.replace(AUTH_REDIRECT);
-        return true;
+      if (err instanceof ApiClientError) {
+        if (err.status === 401) {
+          redirectToAuth(router);
+          return true;
+        }
+        if (err.status === 403) {
+          router.replace(ROUTES.profile);
+          return true;
+        }
       }
       return false;
     },
@@ -191,10 +197,10 @@ export function useAdminResources(): AdminResourcesState {
 
   const handleError = useCallback(
     (err: unknown, fallback: string) => {
-      if (redirectIfUnauthorized(err)) return;
+      if (redirectIfDenied(err)) return;
       showToast(describeError(err, fallback), 'error');
     },
-    [redirectIfUnauthorized, showToast]
+    [redirectIfDenied, showToast]
   );
 
   const selectResource = useCallback(
@@ -226,7 +232,7 @@ export function useAdminResources(): AdminResourcesState {
 
   const loadProfessionsAndSkills = useCallback(async () => {
     if (!authApi.getAccessToken()) {
-      router.replace(AUTH_REDIRECT);
+      redirectToAuth(router);
       return;
     }
     try {
@@ -237,19 +243,19 @@ export function useAdminResources(): AdminResourcesState {
       setProfessions(professionList.items);
       setSkills(skillList.items);
     } catch (err) {
-      if (redirectIfUnauthorized(err)) return;
+      if (redirectIfDenied(err)) return;
       setError(describeError(err, LOAD_ERROR));
     }
-  }, [redirectIfUnauthorized, router]);
+  }, [redirectIfDenied, router]);
 
   const loadStats = useCallback(async () => {
     try {
       setStats(await adminResourceApi.stats(filters.professionId || null));
     } catch (err) {
-      if (redirectIfUnauthorized(err)) return;
+      if (redirectIfDenied(err)) return;
       setError(describeError(err, LOAD_ERROR));
     }
-  }, [filters.professionId, redirectIfUnauthorized]);
+  }, [filters.professionId, redirectIfDenied]);
 
   const loadList = useCallback(async () => {
     const requestId = ++listRequest.current;
@@ -271,7 +277,7 @@ export function useAdminResources(): AdminResourcesState {
       setTotal(data.total);
     } catch (err) {
       if (requestId !== listRequest.current) return;
-      if (redirectIfUnauthorized(err)) return;
+      if (redirectIfDenied(err)) return;
       setError(describeError(err, LOAD_ERROR));
     } finally {
       if (requestId === listRequest.current) setListLoading(false);
@@ -284,7 +290,7 @@ export function useAdminResources(): AdminResourcesState {
     filters.sortBy,
     filters.sortDir,
     offset,
-    redirectIfUnauthorized,
+    redirectIfDenied,
   ]);
 
   const loadSkillResources = useCallback(async () => {
@@ -307,12 +313,12 @@ export function useAdminResources(): AdminResourcesState {
       setSkillResources(data.items);
     } catch (err) {
       if (requestId !== skillRequest.current) return;
-      if (redirectIfUnauthorized(err)) return;
+      if (redirectIfDenied(err)) return;
       setError(describeError(err, LOAD_ERROR));
     } finally {
       if (requestId === skillRequest.current) setSkillResourcesLoading(false);
     }
-  }, [draft?.skillId, redirectIfUnauthorized]);
+  }, [draft?.skillId, redirectIfDenied]);
 
   const reload = useCallback(async () => {
     await Promise.all([loadList(), loadStats(), loadSkillResources()]);

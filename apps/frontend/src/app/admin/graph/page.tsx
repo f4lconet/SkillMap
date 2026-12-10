@@ -1,4 +1,5 @@
 import { GraphEditorPage } from '@/widgets/admin-graph';
+import { RouteGuard } from '@/features/auth';
 
 export const metadata = {
   title: 'Редактор графа — SkillMap',
@@ -6,5 +7,9 @@ export const metadata = {
 };
 
 export default function AdminGraphRoute() {
-  return <GraphEditorPage />;
+  return (
+    <RouteGuard role="editor">
+      <GraphEditorPage />
+    </RouteGuard>
+  );
 }

@@ -1,4 +1,5 @@
 import { AdminHistoryPage } from '@/widgets/admin-history';
+import { RouteGuard } from '@/features/auth';
 
 export const metadata = {
   title: 'История изменений — SkillMap',
@@ -7,5 +8,9 @@ export const metadata = {
 };
 
 export default function AdminHistoryRoute() {
-  return <AdminHistoryPage />;
+  return (
+    <RouteGuard role="editor">
+      <AdminHistoryPage />
+    </RouteGuard>
+  );
 }

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ApiClientError } from '@/shared/api';
-import { authApi } from '@/features/auth';
+import { authApi, redirectToAuth } from '@/features/auth';
 import {
   skillApi,
   type GapAnalysis,
@@ -12,7 +12,6 @@ import {
 } from '@/entities/skill';
 import type { User } from '@/entities/user';
 
-const AUTH_REDIRECT = '/auth';
 const LOAD_ERROR =
   'Не удалось загрузить траекторию. Проверьте соединение и попробуйте снова.';
 const MARK_ERROR = 'Не удалось сохранить отметку пункта плана. Попробуйте ещё раз.';
@@ -63,7 +62,7 @@ export function useTrajectoryData(): TrajectoryData {
 
   const load = useCallback(async () => {
     if (!authApi.getAccessToken()) {
-      router.replace(AUTH_REDIRECT);
+      redirectToAuth(router);
       return;
     }
 
@@ -94,7 +93,7 @@ export function useTrajectoryData(): TrajectoryData {
       setGap(gapResult.status === 'fulfilled' ? gapResult.value : null);
     } catch (err) {
       if (err instanceof ApiClientError && err.status === 401) {
-        router.replace(AUTH_REDIRECT);
+        redirectToAuth(router);
         return;
       }
       setError(LOAD_ERROR);

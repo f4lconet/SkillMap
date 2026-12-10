@@ -1,4 +1,5 @@
 import { ProfilePage } from '@/features/profile/ui/ProfilePage';
+import { RouteGuard } from '@/features/auth';
 
 export const metadata = {
   title: 'Профиль — SkillMap',
@@ -6,5 +7,9 @@ export const metadata = {
 };
 
 export default function ProfileRoute() {
-  return <ProfilePage />;
+  return (
+    <RouteGuard>
+      <ProfilePage />
+    </RouteGuard>
+  );
 }

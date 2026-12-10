@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Button, Input, Checkbox } from '@/shared/ui';
 import { authApi } from '../api/authApi';
+import { landingPathFor } from '../model/routeGuards';
 
 export function RegisterForm() {
   const router = useRouter();
@@ -45,7 +46,7 @@ export function RegisterForm() {
         acceptTerms: true,
       });
       authApi.persistSession(res, true);
-      router.push('/catalog'); // после регистрации — к выбору профессии / онбордингу
+      router.replace(landingPathFor(res.user));
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Не удалось создать аккаунт';
       setError(message);

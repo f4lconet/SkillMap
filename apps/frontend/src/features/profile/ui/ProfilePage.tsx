@@ -240,6 +240,9 @@ export function ProfilePage() {
   const [resetLoading, setResetLoading] = useState(false);
   const [resetMessage, setResetMessage] = useState<string | null>(null);
   const [resetError, setResetError] = useState<string | null>(null);
+  const [verifyLoading, setVerifyLoading] = useState(false);
+  const [verifyMessage, setVerifyMessage] = useState<string | null>(null);
+  const [verifyError, setVerifyError] = useState<string | null>(null);
 
   const goalTitle = user?.targetProfession?.title ?? 'Цель не выбрана';
   const progressPercent = gap?.progressPercent ?? 0;
@@ -271,6 +274,32 @@ export function ProfilePage() {
       );
     } finally {
       setResetLoading(false);
+    }
+  };
+
+  const handleResendVerification = async () => {
+    if (!user) return;
+    setVerifyLoading(true);
+    setVerifyMessage(null);
+    setVerifyError(null);
+    try {
+      const message = await authApi.resendVerification();
+      setVerifyMessage(message);
+      // Подтвердили по старому письму в другой вкладке — подтягиваем флаг с сервера.
+      if (!user.isEmailVerified && message.includes('уже подтверждён')) {
+        await applyUser(await authApi.me());
+      }
+    } catch (err) {
+      const code = err instanceof ApiClientError ? err.status : 0;
+      setVerifyError(
+        code === 401 || code === 403
+          ? 'Сессия истекла, войдите снова'
+          : err instanceof Error
+            ? err.message
+            : 'Не удалось отправить письмо'
+      );
+    } finally {
+      setVerifyLoading(false);
     }
   };
 
@@ -370,17 +399,42 @@ export function ProfilePage() {
                     disabled
                     readOnly
                   />
-                  <p
-                    className={
-                      user.isEmailVerified
-                        ? 'mt-1.5 text-helper text-success'
-                        : 'mt-1.5 text-helper text-secondary'
-                    }
-                  >
-                    {user.isEmailVerified
-                      ? '✓ Email подтверждён'
-                      : '• Email не подтверждён'}
-                  </p>
+                  <div aria-live="polite">
+                    <p
+                      className={
+                        user.isEmailVerified
+                          ? 'mt-1.5 text-helper text-success'
+                          : 'mt-1.5 text-helper text-secondary'
+                      }
+                    >
+                      {user.isEmailVerified
+                        ? '✓ Email подтверждён'
+                        : '• Email не подтверждён'}
+                    </p>
+                    {verifyMessage && (
+                      <p className="mt-1 text-helper text-success">{verifyMessage}</p>
+                    )}
+                    {verifyError && (
+                      <p className="mt-1 text-helper text-danger">{verifyError}</p>
+                    )}
+                  </div>
+                  {!user.isEmailVerified && (
+                    <>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        className="mt-3"
+                        isLoading={verifyLoading}
+                        onClick={() => void handleResendVerification()}
+                      >
+                        Отправить письмо повторно
+                      </Button>
+                      <p className="mt-1.5 text-helper text-secondary">
+                        Ссылка действует ограниченное время. Новая ссылка отменяет
+                        предыдущую.
+                      </p>
+                    </>
+                  )}
                 </div>
                 <div>
                   <Input

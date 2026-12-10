@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ApiClientError } from '@/shared/api';
-import { authApi } from '@/features/auth';
+import { authApi, redirectToAuth } from '@/features/auth';
+import { ROUTES } from '@/shared/config';
 import { adminGraphApi, type AdminProfession } from '@/entities/admin-graph';
 import { adminOverviewApi } from '@/entities/admin-overview';
 import {
@@ -15,7 +16,6 @@ import {
   type AdminEventListParams,
 } from '@/entities/admin-event';
 
-const AUTH_REDIRECT = '/auth';
 const FORBIDDEN =
   'Недостаточно прав: раздел доступен только редакторам. Войдите под аккаунтом редактора.';
 const LOAD_ERROR =
@@ -118,11 +118,17 @@ export function useAdminHistory(): AdminHistoryState {
 
   const request = useRef(0);
 
-  const redirectIfUnauthorized = useCallback(
+  const redirectIfDenied = useCallback(
     (err: unknown): boolean => {
-      if (err instanceof ApiClientError && err.status === 401) {
-        router.replace(AUTH_REDIRECT);
-        return true;
+      if (err instanceof ApiClientError) {
+        if (err.status === 401) {
+          redirectToAuth(router);
+          return true;
+        }
+        if (err.status === 403) {
+          router.replace(ROUTES.profile);
+          return true;
+        }
       }
       return false;
     },
@@ -145,27 +151,27 @@ export function useAdminHistory(): AdminHistoryState {
 
   const loadProfessions = useCallback(async () => {
     if (!authApi.getAccessToken()) {
-      router.replace(AUTH_REDIRECT);
+      redirectToAuth(router);
       return;
     }
     try {
       const data = await adminGraphApi.listProfessions({ limit: 200 });
       setProfessions(data.items);
     } catch (err) {
-      if (redirectIfUnauthorized(err)) return;
+      if (redirectIfDenied(err)) return;
       setError(describeError(err, LOAD_ERROR));
     }
-  }, [redirectIfUnauthorized, router]);
+  }, [redirectIfDenied, router]);
 
   const loadEditors = useCallback(async () => {
     try {
       const data = await adminEventApi.listEditors();
       setEditors(data.items.filter((editor) => editor.actorId !== null));
     } catch (err) {
-      if (redirectIfUnauthorized(err)) return;
+      if (redirectIfDenied(err)) return;
       setEditors([]);
     }
-  }, [redirectIfUnauthorized]);
+  }, [redirectIfDenied]);
 
   const loadPublication = useCallback(async () => {
     try {
@@ -186,10 +192,10 @@ export function useAdminHistory(): AdminHistoryState {
           : null
       );
     } catch (err) {
-      if (redirectIfUnauthorized(err)) return;
+      if (redirectIfDenied(err)) return;
       setPublication(null);
     }
-  }, [filters.professionId, redirectIfUnauthorized]);
+  }, [filters.professionId, redirectIfDenied]);
 
   const loadEvents = useCallback(async () => {
     const requestId = ++request.current;
@@ -206,12 +212,12 @@ export function useAdminHistory(): AdminHistoryState {
       setTotal(data.total);
     } catch (err) {
       if (requestId !== request.current) return;
-      if (redirectIfUnauthorized(err)) return;
+      if (redirectIfDenied(err)) return;
       setError(describeError(err, LOAD_ERROR));
     } finally {
       if (requestId === request.current) setLoading(false);
     }
-  }, [buildParams, offset, redirectIfUnauthorized]);
+  }, [buildParams, offset, redirectIfDenied]);
 
   useEffect(() => {
     let cancelled = false;
@@ -277,13 +283,13 @@ export function useAdminHistory(): AdminHistoryState {
       );
       return true;
     } catch (err) {
-      if (redirectIfUnauthorized(err)) return false;
+      if (redirectIfDenied(err)) return false;
       setError(describeError(err, EXPORT_ERROR));
       return false;
     } finally {
       setExporting(false);
     }
-  }, [buildParams, redirectIfUnauthorized]);
+  }, [buildParams, redirectIfDenied]);
 
   const reload = useCallback(async () => {
     await Promise.all([

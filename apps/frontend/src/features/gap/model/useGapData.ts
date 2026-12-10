@@ -3,13 +3,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ApiClientError } from '@/shared/api';
-import { authApi } from '@/features/auth';
+import { authApi, redirectToAuth } from '@/features/auth';
 import { skillApi, type GapAnalysis } from '@/entities/skill';
 import type { User } from '@/entities/user';
 import { buildGapView } from './buildGapView';
 import type { GapView } from './types';
 
-const AUTH_REDIRECT = '/auth';
 const LOAD_ERROR =
   'Не удалось загрузить Gap Analysis. Проверьте соединение и попробуйте снова.';
 
@@ -32,7 +31,7 @@ export function useGapData(): GapData {
 
   const load = useCallback(async () => {
     if (!authApi.getAccessToken()) {
-      router.replace(AUTH_REDIRECT);
+      redirectToAuth(router);
       return;
     }
 
@@ -51,7 +50,7 @@ export function useGapData(): GapData {
       setGap(await skillApi.getGap(professionId));
     } catch (err) {
       if (err instanceof ApiClientError && err.status === 401) {
-        router.replace(AUTH_REDIRECT);
+        redirectToAuth(router);
         return;
       }
       setError(LOAD_ERROR);

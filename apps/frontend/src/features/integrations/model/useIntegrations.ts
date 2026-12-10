@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ApiClientError } from '@/shared/api';
-import { authApi } from '@/features/auth';
+import { authApi, redirectToAuth } from '@/features/auth';
 import {
   IMPORT_SOURCE_LABELS,
   integrationApi,
@@ -18,7 +18,6 @@ import {
 } from '@/entities/skill';
 import type { User } from '@/entities/user';
 
-const AUTH_REDIRECT = '/auth';
 const INTEGRATIONS_PATH = '/integrations';
 const LOAD_ERROR =
   'Не удалось загрузить интеграции. Проверьте соединение и попробуйте снова.';
@@ -94,7 +93,7 @@ export function useIntegrations(): IntegrationsData {
 
   const load = useCallback(async () => {
     if (!authApi.getAccessToken()) {
-      router.replace(AUTH_REDIRECT);
+      redirectToAuth(router);
       return;
     }
 
@@ -127,7 +126,7 @@ export function useIntegrations(): IntegrationsData {
       await load();
     } catch (err) {
       if (err instanceof ApiClientError && err.status === 401) {
-        router.replace(AUTH_REDIRECT);
+        redirectToAuth(router);
         return;
       }
       setError(messageOf(err, LOAD_ERROR));
@@ -187,7 +186,7 @@ export function useIntegrations(): IntegrationsData {
         return true;
       } catch (err) {
         if (err instanceof ApiClientError && err.status === 401) {
-          router.replace(AUTH_REDIRECT);
+          redirectToAuth(router);
           return false;
         }
         setError(messageOf(err));
@@ -210,7 +209,7 @@ export function useIntegrations(): IntegrationsData {
         return true;
       } catch (err) {
         if (err instanceof ApiClientError && err.status === 401) {
-          router.replace(AUTH_REDIRECT);
+          redirectToAuth(router);
           return false;
         }
         setError(messageOf(err));

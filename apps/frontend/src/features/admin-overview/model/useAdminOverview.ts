@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ApiClientError } from '@/shared/api';
-import { authApi } from '@/features/auth';
+import { authApi, redirectToAuth } from '@/features/auth';
+import { ROUTES } from '@/shared/config';
 import {
   adminGraphApi,
   type AdminProfession,
@@ -13,7 +14,6 @@ import {
   type AdminOverview,
 } from '@/entities/admin-overview';
 
-const AUTH_REDIRECT = '/auth';
 const FORBIDDEN =
   'Недостаточно прав: раздел доступен только редакторам. Войдите под аккаунтом редактора.';
 const LOAD_ERROR =
@@ -90,11 +90,17 @@ export function useAdminOverview(): AdminOverviewState {
     []
   );
 
-  const redirectIfUnauthorized = useCallback(
+  const redirectIfDenied = useCallback(
     (err: unknown): boolean => {
-      if (err instanceof ApiClientError && err.status === 401) {
-        router.replace(AUTH_REDIRECT);
-        return true;
+      if (err instanceof ApiClientError) {
+        if (err.status === 401) {
+          redirectToAuth(router);
+          return true;
+        }
+        if (err.status === 403) {
+          router.replace(ROUTES.profile);
+          return true;
+        }
       }
       return false;
     },
@@ -103,17 +109,17 @@ export function useAdminOverview(): AdminOverviewState {
 
   const loadProfessions = useCallback(async () => {
     if (!authApi.getAccessToken()) {
-      router.replace(AUTH_REDIRECT);
+      redirectToAuth(router);
       return;
     }
     try {
       const data = await adminGraphApi.listProfessions({ limit: 200 });
       setProfessions(data.items);
     } catch (err) {
-      if (redirectIfUnauthorized(err)) return;
+      if (redirectIfDenied(err)) return;
       setError(describeError(err, LOAD_ERROR));
     }
-  }, [redirectIfUnauthorized, router]);
+  }, [redirectIfDenied, router]);
 
   const loadOverview = useCallback(
     async (professionId: string | null, isRefresh: boolean) => {
@@ -130,7 +136,7 @@ export function useAdminOverview(): AdminOverviewState {
         setOverview(data);
       } catch (err) {
         if (requestId !== request.current) return;
-        if (redirectIfUnauthorized(err)) return;
+        if (redirectIfDenied(err)) return;
         setError(describeError(err, LOAD_ERROR));
       } finally {
         if (requestId === request.current) {
@@ -139,7 +145,7 @@ export function useAdminOverview(): AdminOverviewState {
         }
       }
     },
-    [redirectIfUnauthorized]
+    [redirectIfDenied]
   );
 
   useEffect(() => {
@@ -186,7 +192,7 @@ export function useAdminOverview(): AdminOverviewState {
       await reload();
       return true;
     } catch (err) {
-      if (redirectIfUnauthorized(err)) return false;
+      if (redirectIfDenied(err)) return false;
       showToast(describeError(err, ACTION_ERROR), 'error');
       return false;
     } finally {
@@ -194,7 +200,7 @@ export function useAdminOverview(): AdminOverviewState {
     }
   }, [
     overview?.profession?.id,
-    redirectIfUnauthorized,
+    redirectIfDenied,
     reload,
     selectedProfessionId,
     showToast,

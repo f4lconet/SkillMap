@@ -3,12 +3,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ApiClientError } from '@/shared/api';
-import { authApi } from '@/features/auth';
+import { authApi, redirectToAuth } from '@/features/auth';
 import { professionApi, type Profession } from '@/entities/profession';
 import { skillApi, type GapAnalysis, type Trajectory } from '@/entities/skill';
 import type { User } from '@/entities/user';
 
-const AUTH_REDIRECT = '/auth';
 const LOAD_ERROR =
   'Не удалось загрузить профиль. Проверьте соединение и попробуйте снова.';
 
@@ -52,7 +51,7 @@ export function useProfileData(): ProfileData {
 
   const reload = useCallback(async () => {
     if (!authApi.getAccessToken()) {
-      router.replace(AUTH_REDIRECT);
+      redirectToAuth(router);
       return;
     }
 
@@ -65,7 +64,7 @@ export function useProfileData(): ProfileData {
       await loadProgress(me.targetProfession?.id);
     } catch (err) {
       if (err instanceof ApiClientError && err.status === 401) {
-        router.replace(AUTH_REDIRECT);
+        redirectToAuth(router);
         return;
       }
       setError(LOAD_ERROR);

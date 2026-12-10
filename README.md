@@ -13,11 +13,11 @@ apps/
 ## Быстрый старт (когда репозиторий инициализирован)
 
 ```bash
-# Frontend
-npm install && npm run dev
+npm install && npm run dev   # frontend + backend, миграции применяются автоматически
 
-# Backend (миграции обязательны перед запуском)
-cd apps/backend && poetry install && alembic upgrade head && uvicorn app.main:app --reload
+# Только backend (то же самое по отдельности)
+npm run dev:backend                        # alembic upgrade head + uvicorn --reload
+npm --prefix apps/backend run migrate      # применить миграции вручную
 ```
 
 ## UI-kit

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Button, Logo } from '@/shared/ui';
 import { ApiClientError } from '@/shared/api';
-import { authApi } from '@/features/auth';
+import { authApi, redirectToAuth } from '@/features/auth';
 import { professionApi, type ProfessionDetail } from '@/entities/profession';
 import {
   skillApi,
@@ -28,8 +28,6 @@ import { HoursStep } from '@/features/onboarding/ui/HoursStep';
 import { SkillsStep } from '@/features/onboarding/ui/SkillsStep';
 import { RouteSummary } from '@/features/onboarding/ui/RouteSummary';
 
-const AUTH_REDIRECT = '/auth';
-
 export function OnboardingWizard() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -51,7 +49,7 @@ export function OnboardingWizard() {
 
   useEffect(() => {
     if (!authApi.getAccessToken()) {
-      router.replace(AUTH_REDIRECT);
+      redirectToAuth(router);
       return;
     }
 
@@ -69,7 +67,7 @@ export function OnboardingWizard() {
         if (me.hoursPerWeek) setHours(me.hoursPerWeek);
 
         if (me.onboardingCompleted) {
-          router.replace('/catalog');
+          router.replace('/map');
           return;
         }
 
@@ -92,7 +90,7 @@ export function OnboardingWizard() {
       } catch (err) {
         if (cancelled) return;
         if (err instanceof ApiClientError && err.status === 401) {
-          router.replace(AUTH_REDIRECT);
+          redirectToAuth(router);
           return;
         }
         setLoadError(
@@ -176,10 +174,10 @@ export function OnboardingWizard() {
       }
 
       await authApi.updateProfile({ onboardingCompleted: true });
-      router.push('/catalog');
+      router.push('/map');
     } catch (err) {
       if (err instanceof ApiClientError && err.status === 401) {
-        router.replace(AUTH_REDIRECT);
+        redirectToAuth(router);
         return;
       }
       setSubmitError(

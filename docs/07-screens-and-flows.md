@@ -93,3 +93,26 @@
 
 - Desktop: боковая панель карточки навыка.
 - Mobile/Tablet: нижняя sheet / панель (по макету дизайнера).
+
+---
+
+## Правила редиректов (маршрутизация)
+
+Проверки живут на клиенте (в `features/auth`), потому что сессия хранится в
+`localStorage`/`sessionStorage` и недоступна серверным компонентам.
+
+| Ситуация | Куда ведём | Где реализовано |
+|----------|------------|-----------------|
+| Гость открывает закрытую страницу (`/map`, `/gap`, `/trajectory`, `/dashboard`, `/profile`, `/onboarding`, `/integrations`, `/admin*`) | `/auth` + сброс сессии | `RouteGuard` → `useRequireAuth` → `redirectToAuth` |
+| Авторизованный студент открывает `/admin*` | `/profile` | `RouteGuard role="editor"` |
+| API вернул `401`/`403` на закрытой странице | `401` → `/auth`, `403` → `/profile` | `redirectIfDenied` в хуках данных и админки |
+| Авторизованный пользователь открывает `/auth` | `/profile` | `GuestOnly` → `useGuestOnly` |
+| Авторизован, но профиль в кеше без токена (остаток прошлой сессии) | сессия очищается, остаётся гостем | `useGuestOnly` |
+| Вход / регистрация | `/map`, если онбординг пройден; `/onboarding`, если цель выбрана; иначе `/catalog` | `landingPathFor` в `LoginForm`/`RegisterForm` |
+| Завершение онбординга | `/map` | `OnboardingWizard.handleFinish` |
+| Уже пройденный онбординг открыт повторно | `/map` | `OnboardingWizard` (эффект загрузки) |
+| Выбор профессии в каталоге гостем | `/auth` | `CatalogPage.handleSelect` |
+
+Открытыми для всех остаются: `/`, `/catalog`, `/demo`, `/u/{username}`,
+`/public/{token}`, `/reset-password`, `/verify-email`, `/contact`, `/privacy`,
+`/terms`.

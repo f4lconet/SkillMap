@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button, Input, Checkbox } from '@/shared/ui';
 import { authApi } from '../api/authApi';
+import { landingPathFor } from '../model/routeGuards';
 
 export function LoginForm() {
   const router = useRouter();
@@ -38,7 +39,7 @@ export function LoginForm() {
         remember,
       });
       authApi.persistSession(res, remember);
-      router.push('/catalog'); // после входа — к выбору профессии
+      router.replace(landingPathFor(res.user));
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Не удалось войти';
       setError(message);

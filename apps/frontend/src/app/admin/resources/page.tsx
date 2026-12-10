@@ -1,4 +1,5 @@
 import { ResourcesEditorPage } from '@/widgets/resources';
+import { RouteGuard } from '@/features/auth';
 
 export const metadata = {
   title: 'Ресурсы — SkillMap',
@@ -7,5 +8,9 @@ export const metadata = {
 };
 
 export default function AdminResourcesRoute() {
-  return <ResourcesEditorPage />;
+  return (
+    <RouteGuard role="editor">
+      <ResourcesEditorPage />
+    </RouteGuard>
+  );
 }

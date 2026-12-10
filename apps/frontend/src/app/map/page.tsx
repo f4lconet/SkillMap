@@ -1,4 +1,5 @@
 import { SkillMapPage } from '@/widgets/skill-map/SkillMapPage';
+import { RouteGuard } from '@/features/auth';
 
 export const metadata = {
   title: 'Карта навыков — SkillMap',
@@ -6,5 +7,9 @@ export const metadata = {
 };
 
 export default function MapRoute() {
-  return <SkillMapPage />;
+  return (
+    <RouteGuard>
+      <SkillMapPage />
+    </RouteGuard>
+  );
 }

@@ -1,4 +1,5 @@
 import { TrajectoryPage } from '@/widgets/trajectory/TrajectoryPage';
+import { RouteGuard } from '@/features/auth';
 
 export const metadata = {
   title: 'Траектория обучения — SkillMap',
@@ -6,5 +7,9 @@ export const metadata = {
 };
 
 export default function TrajectoryRoute() {
-  return <TrajectoryPage />;
+  return (
+    <RouteGuard>
+      <TrajectoryPage />
+    </RouteGuard>
+  );
 }

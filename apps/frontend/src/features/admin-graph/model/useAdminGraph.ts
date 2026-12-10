@@ -1,9 +1,10 @@
-﻿'use client';
+'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ApiClientError } from '@/shared/api';
-import { authApi } from '@/features/auth';
+import { authApi, redirectToAuth } from '@/features/auth';
+import { ROUTES } from '@/shared/config';
 import {
   adminGraphApi,
   buildNodePositions,
@@ -19,7 +20,6 @@ import {
   type DependencyType,
 } from '@/entities/admin-graph';
 
-const AUTH_REDIRECT = '/auth';
 const FORBIDDEN =
   'Недостаточно прав: раздел доступен только редакторам. Войдите под аккаунтом редактора.';
 const LOAD_ERROR =
@@ -147,11 +147,17 @@ export function useAdminGraph(): AdminGraphEditor {
     []
   );
 
-  const redirectIfUnauthorized = useCallback(
+  const redirectIfDenied = useCallback(
     (err: unknown): boolean => {
-      if (err instanceof ApiClientError && err.status === 401) {
-        router.replace(AUTH_REDIRECT);
-        return true;
+      if (err instanceof ApiClientError) {
+        if (err.status === 401) {
+          redirectToAuth(router);
+          return true;
+        }
+        if (err.status === 403) {
+          router.replace(ROUTES.profile);
+          return true;
+        }
       }
       return false;
     },
@@ -160,15 +166,15 @@ export function useAdminGraph(): AdminGraphEditor {
 
   const handleError = useCallback(
     (err: unknown, fallback: string) => {
-      if (redirectIfUnauthorized(err)) return;
+      if (redirectIfDenied(err)) return;
       showToast(describeError(err, fallback), 'error');
     },
-    [redirectIfUnauthorized, showToast]
+    [redirectIfDenied, showToast]
   );
 
   const loadProfessions = useCallback(async () => {
     if (!authApi.getAccessToken()) {
-      router.replace(AUTH_REDIRECT);
+      redirectToAuth(router);
       return;
     }
     setLoading(true);
@@ -181,12 +187,12 @@ export function useAdminGraph(): AdminGraphEditor {
         return data.items[0]?.id ?? null;
       });
     } catch (err) {
-      if (redirectIfUnauthorized(err)) return;
+      if (redirectIfDenied(err)) return;
       setError(describeError(err, LOAD_ERROR));
     } finally {
       setLoading(false);
     }
-  }, [redirectIfUnauthorized, router]);
+  }, [redirectIfDenied, router]);
 
   const loadGraph = useCallback(
     async (id: string) => {
@@ -195,13 +201,13 @@ export function useAdminGraph(): AdminGraphEditor {
       try {
         setGraph(await adminGraphApi.getGraph(id));
       } catch (err) {
-        if (redirectIfUnauthorized(err)) return;
+        if (redirectIfDenied(err)) return;
         setError(describeError(err, LOAD_ERROR));
       } finally {
         setGraphLoading(false);
       }
     },
-    [redirectIfUnauthorized]
+    [redirectIfDenied]
   );
 
   useEffect(() => {

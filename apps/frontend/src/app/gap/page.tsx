@@ -1,4 +1,5 @@
 import { GapAnalysisPage } from '@/widgets/gap';
+import { RouteGuard } from '@/features/auth';
 
 export const metadata = {
   title: 'Gap Analysis — SkillMap',
@@ -7,5 +8,9 @@ export const metadata = {
 };
 
 export default function GapRoute() {
-  return <GapAnalysisPage />;
+  return (
+    <RouteGuard>
+      <GapAnalysisPage />
+    </RouteGuard>
+  );
 }

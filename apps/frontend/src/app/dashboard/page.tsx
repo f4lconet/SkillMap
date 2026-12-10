@@ -1,4 +1,5 @@
 import { DashboardPage } from "@/widgets/dashboard";
+import { RouteGuard } from "@/features/auth";
 
 export const metadata = {
   title: "Дашборд — SkillMap",
@@ -7,5 +8,9 @@ export const metadata = {
 };
 
 export default function DashboardRoute() {
-  return <DashboardPage />;
+  return (
+    <RouteGuard>
+      <DashboardPage />
+    </RouteGuard>
+  );
 }

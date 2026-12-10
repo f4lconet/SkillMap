@@ -1,4 +1,5 @@
 import { AdminOverviewPage } from '@/widgets/admin-overview';
+import { RouteGuard } from '@/features/auth';
 
 export const metadata = {
   title: 'Обзор редакторской — SkillMap',
@@ -7,5 +8,9 @@ export const metadata = {
 };
 
 export default function AdminOverviewRoute() {
-  return <AdminOverviewPage />;
+  return (
+    <RouteGuard role="editor">
+      <AdminOverviewPage />
+    </RouteGuard>
+  );
 }

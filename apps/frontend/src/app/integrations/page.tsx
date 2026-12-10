@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import { IntegrationsPage } from '@/widgets/integrations';
+import { RouteGuard } from '@/features/auth';
 
 export const metadata = {
   title: 'Интеграции — SkillMap',
@@ -9,14 +10,16 @@ export const metadata = {
 
 export default function IntegrationsRoute() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-screen items-center justify-center bg-page text-secondary">
-          Загрузка…
-        </div>
-      }
-    >
-      <IntegrationsPage />
-    </Suspense>
+    <RouteGuard>
+      <Suspense
+        fallback={
+          <div className="flex min-h-screen items-center justify-center bg-page text-secondary">
+            Загрузка…
+          </div>
+        }
+      >
+        <IntegrationsPage />
+      </Suspense>
+    </RouteGuard>
   );
 }
