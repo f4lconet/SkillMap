@@ -1,8 +1,8 @@
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import update
+from sqlalchemy import select, update
 
-from app.models import PasswordResetToken
+from app.models import PasswordResetToken, User
 from tests.conftest import PASSWORD, bearer, register
 
 AUTH = "/api/v1/auth"
@@ -16,6 +16,24 @@ async def test_register_ok(client):
     assert body["access_token"]
     assert "refresh_token" in response.headers["set-cookie"]
     assert "HttpOnly" in response.headers["set-cookie"]
+
+
+async def test_register_requires_terms_consent(client):
+    response = await client.post(
+        f"{AUTH}/register",
+        json={"email": "new@example.ru", "name": "Новый", "password": PASSWORD},
+    )
+    assert response.status_code == 422
+    assert response.json()["errors"][0]["field"] == "accept_terms"
+
+
+async def test_register_stores_terms_acceptance(client, session_factory):
+    response = await register(client)
+    assert response.status_code == 201
+    async with session_factory() as db:
+        user = await db.scalar(select(User).where(User.email == "anna@example.ru"))
+    assert user is not None
+    assert user.terms_accepted_at is not None
 
 
 async def test_register_duplicate_email_case_insensitive(client):

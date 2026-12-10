@@ -103,7 +103,7 @@ export function VerifyEmailStatus({ token }: VerifyEmailStatusProps) {
           войдите в аккаунт и запросите новое письмо.
         </p>
         <Button variant="primary" className="mt-6 w-full" onClick={() => router.push('/auth')}>
-          → Войти в SkillMap
+          Войти в SkillMap
         </Button>
       </div>
     );
@@ -128,7 +128,7 @@ export function VerifyEmailStatus({ token }: VerifyEmailStatusProps) {
           Адрес почты привязан к аккаунту — можно возвращаться к карте навыков и плану.
         </p>
         <Button variant="primary" className="mt-6 w-full" onClick={() => router.push('/catalog')}>
-          → Перейти к обучению
+          Перейти к обучению
         </Button>
       </div>
     );

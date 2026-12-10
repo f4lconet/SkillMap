@@ -29,6 +29,10 @@ class User(Base, IdMixin, TimestampMixin):
     onboarding_completed: Mapped[bool] = mapped_column(Boolean, default=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     is_email_verified: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Дата согласия с условиями и обработкой персональных данных (152-ФЗ)
+    terms_accepted_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     # Публичная ссылка на карту: /public/{share_token}
     share_token: Mapped[str | None] = mapped_column(
         String(64), unique=True, index=True, nullable=True

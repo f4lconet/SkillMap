@@ -50,7 +50,7 @@ export function ProfessionsPreview() {
           </div>
           <Link href="/catalog">
             <Button variant="secondary" size="sm">
-              → Все профессии
+              Все профессии
             </Button>
           </Link>
         </div>
@@ -68,7 +68,7 @@ export function ProfessionsPreview() {
               <h3 className="text-section text-text">{p.title}</h3>
               <p className="mt-1 text-helper text-secondary">{p.meta}</p>
               <p className="mt-4 text-helper font-medium text-accent opacity-0 transition-opacity group-hover:opacity-100">
-                Посмотреть карту →
+                Посмотреть карту
               </p>
             </Link>
           ))}

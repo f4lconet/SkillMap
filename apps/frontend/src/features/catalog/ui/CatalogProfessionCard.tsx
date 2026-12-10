@@ -54,7 +54,7 @@ export function CatalogProfessionCard({
           href={`/demo?profession=${id}`}
           className="text-sm font-medium text-accent hover:underline"
         >
-          Посмотреть карту ↗
+          Посмотреть карту
         </Link>
         <Button
           variant={selected ? 'primary' : 'secondary'}

@@ -555,7 +555,7 @@ export function AdminOverviewPage() {
                 <div className="mt-4 space-y-4">
                   <Link href="/admin/graph" className="group block">
                     <p className="text-sm font-semibold text-accent group-hover:underline">
-                      Редактор графа →
+                      Редактор графа
                     </p>
                     <p className="mt-0.5 text-xs text-secondary">
                       {countLabel(overview.stats.skills, SKILL_FORMS)} ·{' '}
@@ -567,7 +567,7 @@ export function AdminOverviewPage() {
                   </Link>
                   <Link href="/admin/resources" className="group block">
                     <p className="text-sm font-semibold text-accent group-hover:underline">
-                      Ресурсы и соответствия →
+                      Ресурсы и соответствия
                     </p>
                     <p className="mt-0.5 text-xs text-secondary">
                       {countLabel(overview.stats.resources, RESOURCE_FORMS)}
@@ -578,7 +578,7 @@ export function AdminOverviewPage() {
                   </Link>
                   <Link href="/admin/history" className="group block">
                     <p className="text-sm font-semibold text-accent group-hover:underline">
-                      История изменений →
+                      История изменений
                     </p>
                     <p className="mt-0.5 text-xs text-secondary">
                       Кто и что менял в контенте профессии

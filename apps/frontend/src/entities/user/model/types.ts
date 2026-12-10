@@ -46,6 +46,8 @@ export interface RegisterPayload {
   name: string;
   email: string;
   password: string;
+  /** Подтверждение условий и согласия на обработку данных по 152-ФЗ. */
+  acceptTerms: boolean;
 }
 
 export interface LoginPayload {

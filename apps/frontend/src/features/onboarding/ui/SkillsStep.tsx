@@ -119,7 +119,7 @@ export function SkillsStep({ skills, selectedIds, onChange }: Props) {
             'mt-5 cursor-pointer text-helper font-medium text-accent hover:underline'
           )}
         >
-          Показать ещё {hiddenCount} навыков ↓
+          Показать ещё {hiddenCount} навыков
         </button>
       )}
       {showAll && (
@@ -128,7 +128,7 @@ export function SkillsStep({ skills, selectedIds, onChange }: Props) {
           onClick={() => setShowAll(false)}
           className="mt-5 cursor-pointer text-helper font-medium text-accent hover:underline"
         >
-          Свернуть ↑
+          Свернуть
         </button>
       )}
     </div>

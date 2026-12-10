@@ -349,7 +349,7 @@ export function GapAnalysisPage() {
                   onClick={() => setShowAll(true)}
                   className="text-helper font-medium text-accent hover:underline"
                 >
-                  Ещё {hiddenCount} {pluralSkills(hiddenCount)} ↓
+                  Ещё {hiddenCount} {pluralSkills(hiddenCount)}
                 </button>
               ) : showAll ? (
                 <button
@@ -357,7 +357,7 @@ export function GapAnalysisPage() {
                   onClick={() => setShowAll(false)}
                   className="text-helper font-medium text-accent hover:underline"
                 >
-                  Свернуть ↑
+                  Свернуть
                 </button>
               ) : (
                 <span />
@@ -415,7 +415,7 @@ export function GapAnalysisPage() {
                   </p>
                   <Link href="/trajectory" className="mt-4 block">
                     <Button variant="primary" className="w-full">
-                      → Перейти к траектории
+                      Перейти к траектории
                     </Button>
                   </Link>
                 </>

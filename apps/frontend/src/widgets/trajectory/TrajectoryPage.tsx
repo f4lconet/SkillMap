@@ -219,8 +219,8 @@ export function TrajectoryPage() {
                   className="w-full cursor-pointer py-3 text-center text-helper font-medium text-accent transition-colors hover:underline"
                 >
                   {showMore
-                    ? 'Свернуть план ↑'
-                    : `Показать все ${weeks.length} ${weeksWord(weeks.length)} ↓`}
+                    ? 'Свернуть план'
+                    : `Показать все ${weeks.length} ${weeksWord(weeks.length)}`}
                 </button>
               )}
             </div>

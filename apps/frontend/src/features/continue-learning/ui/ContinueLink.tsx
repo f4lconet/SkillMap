@@ -7,7 +7,7 @@ export function ContinueLink({ href = ROUTES.trajectory }: { href?: string }) {
       href={href}
       className="inline-flex h-10 items-center rounded-xl bg-accent px-4 text-sm font-semibold text-white"
     >
-      → Продолжить
+      Продолжить
     </Link>
   );
 }

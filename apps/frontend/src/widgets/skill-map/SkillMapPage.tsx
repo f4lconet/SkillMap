@@ -317,7 +317,7 @@ export function SkillMapPage() {
           <Button variant="secondary">Gap Analysis</Button>
         </Link>
         <Link href="/trajectory">
-          <Button variant="primary">→ Открыть план</Button>
+          <Button variant="primary">Открыть план</Button>
         </Link>
       </div>
 

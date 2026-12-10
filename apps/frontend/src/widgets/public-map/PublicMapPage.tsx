@@ -351,7 +351,7 @@ function PublicMapContent({
               variant="primary"
               className="w-full shrink-0 bg-accent hover:bg-[#4448C4] sm:w-auto"
             >
-              → Начать бесплатно
+              Начать бесплатно
             </Button>
           </Link>
         </section>

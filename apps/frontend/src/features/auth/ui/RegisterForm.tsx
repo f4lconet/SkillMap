@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Button, Input, Checkbox } from '@/shared/ui';
 import { authApi } from '../api/authApi';
@@ -37,7 +38,12 @@ export function RegisterForm() {
 
     setLoading(true);
     try {
-      const res = await authApi.register({ name: name.trim(), email: email.trim(), password });
+      const res = await authApi.register({
+        name: name.trim(),
+        email: email.trim(),
+        password,
+        acceptTerms: true,
+      });
       authApi.persistSession(res, true);
       router.push('/catalog'); // после регистрации — к выбору профессии / онбордингу
     } catch (err) {
@@ -94,14 +100,55 @@ export function RegisterForm() {
           }
         />
 
-        <Checkbox
-          label="Принимаю условия использования и политику конфиденциальности"
-          checked={acceptTerms}
-          onChange={(e) => setAcceptTerms(e.target.checked)}
-        />
-        {fieldErrors.terms && (
-          <p className="-mt-2 text-helper text-danger">{fieldErrors.terms}</p>
-        )}
+        <div>
+          <div className="flex items-start gap-2.5">
+            <Checkbox
+              id="accept-terms"
+              name="terms"
+              className="mt-0.5"
+              checked={acceptTerms}
+              onChange={(e) => setAcceptTerms(e.target.checked)}
+              aria-label="Согласие с условиями использования и политикой конфиденциальности"
+              aria-invalid={Boolean(fieldErrors.terms)}
+              aria-describedby={fieldErrors.terms ? 'terms-error' : undefined}
+            />
+            <p className="text-body leading-relaxed text-secondary">
+              Принимаю{' '}
+              <Link
+                href="/terms"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-accent underline decoration-accent/30 underline-offset-2 hover:decoration-accent"
+              >
+                условия использования
+              </Link>{' '}
+              и{' '}
+              <Link
+                href="/privacy"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-accent underline decoration-accent/30 underline-offset-2 hover:decoration-accent"
+              >
+                политику конфиденциальности
+              </Link>
+              , даю{' '}
+              <Link
+                href="/privacy#consent"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-accent underline decoration-accent/30 underline-offset-2 hover:decoration-accent"
+              >
+                согласие на обработку персональных данных
+              </Link>{' '}
+              в соответствии с 152-ФЗ.
+            </p>
+          </div>
+          {fieldErrors.terms && (
+            <p id="terms-error" className="mt-2 text-helper text-danger">
+              {fieldErrors.terms}
+            </p>
+          )}
+        </div>
 
         {error && (
           <div className="rounded-lg border border-danger/30 bg-danger-soft px-3 py-2 text-helper text-danger">
@@ -111,7 +158,7 @@ export function RegisterForm() {
 
         <div className="mt-auto pt-2">
           <Button type="submit" variant="primary" className="w-full" isLoading={loading}>
-            → Создать аккаунт
+            Создать аккаунт
           </Button>
         </div>
       </form>

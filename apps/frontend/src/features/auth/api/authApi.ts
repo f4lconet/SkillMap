@@ -33,6 +33,7 @@ export const authApi = {
       name: payload.name.trim(),
       email: normalizeEmail(payload.email),
       password: payload.password,
+      acceptTerms: payload.acceptTerms,
     });
     const user = await loadUser(tokens.accessToken);
     return { ...tokens, user };

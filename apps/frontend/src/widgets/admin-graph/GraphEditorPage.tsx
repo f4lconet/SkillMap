@@ -438,7 +438,7 @@ export function GraphEditorPage() {
                   size="sm"
                   onClick={() => setAddingDependency((prev) => !prev)}
                 >
-                  ↗ Добавить связь
+                  Добавить связь
                 </Button>
                 <Button
                   variant="secondary"

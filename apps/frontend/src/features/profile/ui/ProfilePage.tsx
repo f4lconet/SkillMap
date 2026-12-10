@@ -516,14 +516,14 @@ export function ProfilePage() {
                     href="/trajectory"
                     className="text-helper font-medium text-accent hover:underline"
                   >
-                    Открыть траекторию обучения →
+                    Открыть траекторию обучения
                   </Link>
                 )}
                 <Link
                   href="/catalog"
                   className="text-helper font-medium text-accent hover:underline"
                 >
-                  Открыть каталог профессий →
+                  Открыть каталог профессий
                 </Link>
               </div>
             </div>

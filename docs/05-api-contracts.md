@@ -44,7 +44,7 @@
 
 | Method | Path | Описание |
 |--------|------|----------|
-| POST | `/auth/register` | email, password, name → tokens |
+| POST | `/auth/register` | email, password, name, accept_terms → tokens |
 | POST | `/auth/login` | email, password → tokens |
 | POST | `/auth/refresh` | refresh_token → новая пара токенов |
 | POST | `/auth/logout` | инвалидирует refresh-токен |

@@ -28,7 +28,7 @@ export function AuthHeader() {
             href="/"
             className="hidden text-sm font-medium text-secondary transition-colors hover:text-text sm:inline"
           >
-            ← Вернуться на главную
+            Вернуться на главную
           </Link>
           <button
             type="button"

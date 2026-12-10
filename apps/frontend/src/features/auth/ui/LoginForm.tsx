@@ -130,7 +130,7 @@ export function LoginForm() {
         )}
 
         <Button type="submit" variant="primary" className="w-full" isLoading={loading}>
-          → Войти в SkillMap
+          Войти в SkillMap
         </Button>
 
         <div className="mt-2 rounded-xl bg-page px-4 py-3">
@@ -144,7 +144,7 @@ export function LoginForm() {
             disabled={forgotLoading}
             className="mt-2 cursor-pointer text-helper font-medium text-accent hover:underline disabled:cursor-not-allowed disabled:opacity-60"
           >
-            Отправить ссылку на email →
+            Отправить ссылку на email
           </button>
         </div>
       </form>

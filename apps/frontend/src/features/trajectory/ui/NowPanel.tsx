@@ -76,7 +76,7 @@ export function NowPanel({
                             rel="noopener noreferrer"
                             className="text-helper font-medium text-accent underline-offset-2 hover:underline"
                           >
-                            {resource.title} ↗
+                            {resource.title}
                           </a>
                         </li>
                       ))}
@@ -90,7 +90,7 @@ export function NowPanel({
 
         <Link href="/map">
           <Button variant="primary" className="mt-5 w-full">
-            → Открыть карту навыков
+            Открыть карту навыков
           </Button>
         </Link>
       </div>
@@ -106,7 +106,7 @@ export function NowPanel({
           href="/profile"
           className="mt-3 inline-block cursor-pointer text-helper font-medium text-accent underline-offset-2 hover:underline"
         >
-          Настроить нагрузку →
+          Настроить нагрузку
         </Link>
         {remainingWeekHours > 0 && (
           <p className="mt-3 text-helper text-secondary">

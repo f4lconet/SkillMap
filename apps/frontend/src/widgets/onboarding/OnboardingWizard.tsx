@@ -316,7 +316,7 @@ export function OnboardingWizard() {
                 onClick={goBack}
                 className="w-full sm:w-auto order-2 sm:order-1"
               >
-                ← Назад: {backLabel}
+                Назад: {backLabel}
               </Button>
               {step === 'skills' ? (
                 <Button
@@ -333,7 +333,7 @@ export function OnboardingWizard() {
                   onClick={goNext}
                   className="w-full sm:w-auto order-1 sm:order-3"
                 >
-                  Далее →
+                  Далее
                 </Button>
               )}
               <p className="order-3 text-center text-helper text-secondary sm:order-2">

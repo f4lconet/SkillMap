@@ -57,7 +57,7 @@ export function ConnectionsMatter() {
           <div className="mt-6">
             <Link href="/demo">
               <Button variant="secondary">
-                ↗ Исследовать демо-карту
+                Исследовать демо-карту
               </Button>
             </Link>
           </div>

@@ -81,7 +81,6 @@ export function AdminShell({
             title="Вернуться в рабочее пространство"
             className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-secondary hover:bg-page hover:text-text"
           >
-            <span className="w-4 text-center text-xs opacity-80">←</span>
             Моё обучение
           </Link>
           <div className="my-2 border-t border-border" />

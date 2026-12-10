@@ -180,7 +180,12 @@ async def create_user(session_factory, email, role=UserRole.STUDENT, password=PA
 async def register(client, email="anna@example.ru", name="Анна", password=PASSWORD):
     return await client.post(
         "/api/v1/auth/register",
-        json={"email": email, "name": name, "password": password},
+        json={
+            "email": email,
+            "name": name,
+            "password": password,
+            "accept_terms": True,
+        },
     )
 
 

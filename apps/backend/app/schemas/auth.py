@@ -1,7 +1,14 @@
 import re
 from typing import Annotated
 
-from pydantic import AfterValidator, BaseModel, EmailStr, StringConstraints
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    EmailStr,
+    Field,
+    StringConstraints,
+    field_validator,
+)
 
 
 def _normalize_email(value: str) -> str:
@@ -29,6 +36,19 @@ class RegisterRequest(BaseModel):
     email: NormalizedEmail
     name: Name
     password: NewPassword
+    # Согласие с условиями и обработкой персональных данных (152-ФЗ).
+    # default=False + validate_default, чтобы отсутствие поля давало понятную ошибку.
+    accept_terms: bool = Field(default=False, validate_default=True)
+
+    @field_validator("accept_terms")
+    @classmethod
+    def _require_accept_terms(cls, value: bool) -> bool:
+        if not value:
+            raise ValueError(
+                "Нужно принять условия использования и дать согласие "
+                "на обработку персональных данных"
+            )
+        return value
 
 
 class LoginRequest(BaseModel):

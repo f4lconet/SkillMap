@@ -32,7 +32,7 @@ export function PlanSection() {
                 type="button"
                 className="cursor-pointer text-helper font-medium text-accent hover:underline"
               >
-                Открыть ↗
+                Открыть
               </button>
             </div>
 
@@ -54,7 +54,7 @@ export function PlanSection() {
                 type="button"
                 className="cursor-pointer text-helper font-medium text-accent hover:underline"
               >
-                Открыть ↗
+                Открыть
               </button>
             </div>
           </div>

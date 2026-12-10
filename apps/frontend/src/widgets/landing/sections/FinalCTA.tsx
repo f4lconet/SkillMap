@@ -19,7 +19,7 @@ export function FinalCTA() {
               variant="secondary"
               className="h-12 border-0 bg-white px-6 text-accent hover:bg-white/90"
             >
-              Начать за 3 минуты →
+              Начать за 3 минуты
             </Button>
           </StartLearningLink>
         </div>

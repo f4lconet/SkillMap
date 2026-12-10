@@ -123,7 +123,7 @@ export function SkillDetailPanel({ data, saving, onClose, onSetStatus }: Props) 
             disabled={saving}
             onClick={() => onSetStatus('learning')}
           >
-            {saving ? 'Сохраняем…' : '▶ Начать'}
+            {saving ? 'Сохраняем…' : 'Начать'}
           </Button>
         )}
         {data.status === 'in-progress' && (

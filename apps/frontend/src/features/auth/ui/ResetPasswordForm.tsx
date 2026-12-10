@@ -34,7 +34,7 @@ function PasswordDone() {
         Старые сессии завершены. Войдите с новым паролем, чтобы продолжить обучение.
       </p>
       <Button variant="primary" className="mt-6 w-full" onClick={() => router.push('/auth')}>
-        → Войти в SkillMap
+        Войти в SkillMap
       </Button>
     </div>
   );
@@ -51,7 +51,7 @@ function LinkProblem() {
         запросите новое письмо — предыдущее могло устареть.
       </p>
       <Button variant="primary" className="mt-6 w-full" onClick={() => router.push('/auth')}>
-        → Запросить новое письмо
+        Запросить новое письмо
       </Button>
     </div>
   );
@@ -140,7 +140,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
       )}
 
       <Button type="submit" variant="primary" className="mt-2 w-full" isLoading={loading}>
-        → Сохранить новый пароль
+        Сохранить новый пароль
       </Button>
     </form>
   );

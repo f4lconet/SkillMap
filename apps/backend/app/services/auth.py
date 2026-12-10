@@ -52,6 +52,7 @@ async def register_user(db: AsyncSession, data: RegisterRequest) -> User:
         password_hash=hash_password(data.password),
         role=UserRole.STUDENT,
         is_email_verified=False,
+        terms_accepted_at=utcnow(),
     )
     db.add(user)
     try:

@@ -274,7 +274,7 @@ export function DemoMapPage({ initialProfessionId }: Props = {}) {
                   variant="primary"
                   className="shrink-0 bg-accent hover:bg-[#4448C4]"
                 >
-                  → Создать свою карту
+                  Создать свою карту
                 </Button>
               </Link>
             </section>

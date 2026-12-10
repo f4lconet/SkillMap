@@ -77,7 +77,7 @@ export function ProfessionCard({
           onClick={onView}
           className="flex-1"
         >
-          Посмотреть карту →
+          Посмотреть карту
         </Button>
         <Button
           variant={selected ? 'primary' : 'secondary'}

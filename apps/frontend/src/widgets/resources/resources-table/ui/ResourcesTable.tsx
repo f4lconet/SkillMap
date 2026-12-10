@@ -158,7 +158,7 @@ export function ResourcesTable({
             onClick={() => onPage(Math.max(offset - limit, 0))}
             disabled={!canPrev || loading}
           >
-            ←
+            Назад
           </Button>
           <Button
             variant="secondary"
@@ -166,7 +166,7 @@ export function ResourcesTable({
             onClick={() => onPage(offset + limit)}
             disabled={!canNext || loading}
           >
-            →
+            Вперёд
           </Button>
         </div>
       </div>

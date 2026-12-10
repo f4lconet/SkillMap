@@ -163,7 +163,7 @@ export function WeekCard({
         onClick={onToggle}
         className="mt-3 cursor-pointer text-helper font-medium text-secondary transition-colors hover:text-accent"
       >
-        Свернуть неделю ↑
+        Свернуть неделю
       </button>
     </div>
   );

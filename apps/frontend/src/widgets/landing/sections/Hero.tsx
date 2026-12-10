@@ -32,7 +32,7 @@ export function Hero() {
                 variant="primary"
                 className="h-12 w-full px-5 sm:h-11 sm:w-auto"
               >
-                → Построить мой маршрут
+                Построить мой маршрут
               </Button>
             </StartLearningLink>
             <Link href="/demo" className="w-full sm:w-auto">
