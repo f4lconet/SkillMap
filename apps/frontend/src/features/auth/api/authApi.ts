@@ -5,6 +5,7 @@ import type {
   LoginPayload,
   MessageResponse,
   RegisterPayload,
+  ResetPasswordPayload,
   User,
   UserUpdatePayload,
 } from '@/entities/user/model/types';
@@ -51,6 +52,27 @@ export const authApi = {
     const response = await api.post<MessageResponse>('/auth/password-reset/request', {
       email: normalizeEmail(payload.email),
     });
+    return response.detail;
+  },
+
+  /** POST /auth/password-reset/confirm — задать новый пароль по токену из письма. */
+  async resetPassword(payload: ResetPasswordPayload): Promise<string> {
+    const response = await api.post<MessageResponse>('/auth/password-reset/confirm', {
+      token: payload.token,
+      password: payload.password,
+    });
+    return response.detail;
+  },
+
+  /** POST /auth/verify-email — подтвердить email по токену из письма. */
+  async verifyEmail(token: string): Promise<string> {
+    const response = await api.post<MessageResponse>('/auth/verify-email', { token });
+    return response.detail;
+  },
+
+  /** POST /auth/resend-verification — повторное письмо (нужна активная сессия). */
+  async resendVerification(): Promise<string> {
+    const response = await api.post<MessageResponse>('/auth/resend-verification');
     return response.detail;
   },
 

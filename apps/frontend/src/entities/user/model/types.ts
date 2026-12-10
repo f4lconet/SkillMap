@@ -58,6 +58,12 @@ export interface ForgotPasswordPayload {
   email: string;
 }
 
+/** Токен из письма для сброса пароля. */
+export interface ResetPasswordPayload {
+  token: string;
+  password: string;
+}
+
 export interface MessageResponse {
   detail: string;
 }

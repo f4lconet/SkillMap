@@ -34,6 +34,25 @@ def _send(message: EmailMessage) -> None:
 
 
 
+def _log_delivery_failure(kind: str, to: str, link: str, exc: Exception) -> None:
+    s = get_settings()
+    logger.error(
+        "Письмо (%s) не отправлено на %s: %r. SMTP %s:%s, security=%s, user=%s, from=%s",
+        kind,
+        to,
+        exc,
+        s.smtp_host,
+        s.smtp_port,
+        s.smtp_security,
+        s.smtp_user or "<без аутентификации>",
+        s.mail_from,
+    )
+    # В разработке письма часто не нужны — ссылку дублируем в лог,
+    # чтобы сценарий можно было пройти без рабочего SMTP.
+    if s.is_development:
+        logger.warning("DEV %s link for %s: %s", kind, to, link)
+
+
 def _render_email_html(
     *,
     title: str,
@@ -152,10 +171,8 @@ async def send_password_reset_email(to: str, token: str) -> None:
 
     try:
         await asyncio.to_thread(_send, message)
-    except (OSError, smtplib.SMTPException):
-        logger.exception("Не удалось отправить письмо для сброса пароля")
-        if settings.is_development:
-            logger.warning("DEV reset link for %s: %s", to, link)
+    except (OSError, smtplib.SMTPException) as exc:
+        _log_delivery_failure("password-reset", to, link, exc)
 
 
 async def send_verification_email(to: str, token: str) -> None:
@@ -192,7 +209,5 @@ async def send_verification_email(to: str, token: str) -> None:
 
     try:
         await asyncio.to_thread(_send, message)
-    except (OSError, smtplib.SMTPException):
-        logger.exception("Не удалось отправить письмо подтверждения email")
-        if settings.is_development:
-            logger.warning("DEV verify link for %s: %s", to, link)
+    except (OSError, smtplib.SMTPException) as exc:
+        _log_delivery_failure("email-verification", to, link, exc)
